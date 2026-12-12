@@ -1,0 +1,30 @@
+# OneVault
+A separate Android app foundation for a shared identity and authenticator.
+
+- Package: `com.nir8.onevault`
+- Firebase project: `onekey-5067d`
+- Uses Firebase Authentication (email/password) and Firestore.
+- TOTP secrets are encrypted locally with Android Keystore AES-GCM.
+- BiometricPrompt requests strong biometrics or device credential.
+
+## Firebase setup
+Create a Firebase Android app with package `com.nir8.onevault`. Add GitHub Actions repository secrets:
+- `FIREBASE_API_KEY`
+- `FIREBASE_APP_ID` (the new OneVault Android app ID)
+- `FIREBASE_PROJECT_ID` = `onekey-5067d`
+- `FIREBASE_STORAGE_BUCKET` = `onekey-5067d.firebasestorage.app`
+
+The API key is a client identifier, not a server secret; restrict it by Android package and signing certificate. Never put service-account JSON or private keys in the APK or repository.
+
+## Firestore layout
+- `users/{uid}/profile/main`
+- `users/{uid}/apps/medtime`
+- `users/{uid}/apps/pickup`
+- `users/{uid}/apps/roadwave`
+
+App records belong in subcollections beneath each app document. Access must be restricted to the authenticated UID. Review and test `firestore.rules` before deploying.
+
+## Status and security boundaries
+This is an initial foundation, not a completed three-app migration. MedTime, Pickup and Roadwave still need app-side Firebase Auth and data migration code for medicines/sessions, settings, histories, pinned logs and friends sharing. Six-day expiry must be enforced by app/backend logic, preserving pinned records.
+
+The authenticator currently generates RFC 6238 TOTP codes for manually entered Base32 secrets. It does not yet enforce TOTP as a second factor for Firebase sign-in. BiometricPrompt gates the app, but the TOTP encryption key is not yet biometric-bound. Do not treat this version as production-ready MFA.
