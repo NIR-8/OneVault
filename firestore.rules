@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Each app stores its data under users/{uid}/{app}/{document}.
+    match /users/{uid}/{document=**} {
+      allow read, write: if owns(uid);
+    }
+
+    // TOTP secrets must NEVER be stored in Firestore. Keep them encrypted
+    // with Android Keystore on-device. This ruleset intentionally denies
+    // public access to all other documents.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
