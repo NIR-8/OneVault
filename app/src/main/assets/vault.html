@@ -1171,7 +1171,7 @@ window.login=async()=>{
 
 // ── LOGOUT ────────────────────────────────────────────────
 window.logout=()=>{
-  if(unsub){unsub();unsub=null;} if(window.VaultNative){try{window.VaultNative.clearCredential();}catch(e){}} stopLock(); clLock();
+  if(unsub){unsub();unsub=null;} stopLock(); clLock();
   if(window.__clipT){ clearTimeout(window.__clipT); navigator.clipboard.writeText('').catch(()=>{}); window.__clipT=null; }
   signOut(auth).catch(()=>{});
   U=null;KEY=null;cached=[];authenticatorItems=[];if(totpTimer){clearInterval(totpTimer);totpTimer=null;}closeAuthenticator();
@@ -1684,6 +1684,7 @@ window.delAcct=async()=>{
     catch{ return toast('Password is incorrect — deletion cancelled'); }
     await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(emailFor(U),await deriveAuthPw(pw,U,AUTH_VER)));
     if(unsub){unsub();unsub=null;} stopLock();
+    if(window.VaultNative){try{window.VaultNative.clearCredential();}catch(e){}}
     await deleteDoc(doc(db,'vaults',U));
     try{ await deleteUser(auth.currentUser); }catch{ try{ await signOut(auth); }catch{} }
     U=null;KEY=null;cached=[];
