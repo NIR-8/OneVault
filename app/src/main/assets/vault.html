@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="vault-app" content="1">
-<title>VAULT — OneKey</title>
+<title>OneVault — One Vault. One Password.</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('vaultTheme')||'dark';}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +119,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
   letter-spacing:.34em;color:var(--accent);text-transform:uppercase;
   margin-bottom:38px;display:flex;align-items:center;gap:10px;
 }
-.ldot{
+.brand-tagline{font-size:10px;letter-spacing:.03em;color:var(--muted);margin-top:-30px;margin-bottom:30px}\n.ldot{
   width:8px;height:8px;background:var(--accent);border-radius:50%;
   box-shadow:0 0 12px var(--accent);animation:glow 2.2s ease-in-out infinite;
   flex-shrink:0;
@@ -551,7 +551,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- REGISTER -->
     <div id="regScreen" class="screen">
-      <div class="logo"><span class="ldot"></span>VAULT</div>
+      <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Create your<br>master vault.</div>
       <p class="ssub">One password encrypts everything. Synced across every device.</p>
       <div class="notice">🔐 AES-256-GCM encrypted. Your master password never leaves this device.</div>
@@ -577,7 +577,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- EXISTING USER LOGIN -->
     <div id="userLoginScreen" class="screen active">
-      <div class="logo"><span class="ldot"></span>VAULT</div>
+      <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Welcome<br>back.</div>
       <p class="ssub">Sign in with your existing Vault username and master password.</p>
       <div class="field"><label>Username</label><input type="text" id="lUser" placeholder="your Vault user ID" autocomplete="username" spellcheck="false" onkeydown="if(event.key==='Enter')login()"/></div>
