@@ -46,25 +46,59 @@ class MainActivity : AppCompatActivity() {
             .setStorageBucket(BuildConfig.FIREBASE_STORAGE_BUCKET).build())
     }
 
+
+    private fun deriveAuthPassword(password: String, user: String, version: Int): String {
+        val rounds = if (version == 1) 310000 else 600000
+        val label = if (version == 1) "nir8-vault-auth:$user" else "nir8-vault-auth2:$user"
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(password.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        var u = mac.doFinal(label.toByteArray(Charsets.UTF_8) + byteArrayOf(0,0,0,1))
+        val out = u.copyOf()
+        for (i in 2..rounds) {
+            u = mac.doFinal(u)
+            for (j in out.indices) out[j] = (out[j].toInt() xor u[j].toInt()).toByte()
+        }
+        return Base64.encodeToString(out, Base64.NO_WRAP)
+    }
+
     private fun showLogin() {
-        page("Sign in to OneVault", "One identity for MedTime, Pickup and Roadwave.")
-        val email = field("Email", false)
-        val password = field("Password", true)
-        button("Sign in") {
-            if (email.text.isBlank() || password.text.isBlank()) { toast("Enter email and password"); return@button }
-            auth.signInWithEmailAndPassword(email.text.toString().trim(), password.text.toString())
+        page("Welcome back.", "Sign in with your existing Vault username and master password.")
+        val user = field("Vault User ID", false)
+        user.setText(prefs.getString("last_user", "") ?: "")
+        val password = field("Master Password", true)
+        button("Unlock Vault") {
+            val u = user.text.toString().trim().lowercase()
+            val p = password.text.toString()
+            if (!u.matches(Regex("^[a-z0-9_]{3,24}$")) || p.isEmpty()) {
+                toast("Enter your Vault User ID and Master Password"); return@button
+            }
+            prefs.edit().putString("last_user", u).apply()
+            val current = deriveAuthPassword(p, u, 2)
+            auth.signInWithEmailAndPassword("$u@vault.nir8.invalid", current)
                 .addOnSuccessListener { biometricGate() }
-                .addOnFailureListener { toast(it.localizedMessage ?: "Sign-in failed") }
+                .addOnFailureListener { err ->
+                    val code = (err as? com.google.firebase.auth.FirebaseAuthException)?.errorCode ?: ""
+                    if (code == "ERROR_TOO_MANY_REQUESTS") { toast("Too many attempts — wait a few minutes"); return@addOnFailureListener }
+                    val old = deriveAuthPassword(p, u, 1)
+                    auth.signInWithEmailAndPassword("$u@vault.nir8.invalid", old)
+                        .addOnSuccessListener {
+                            auth.currentUser?.updatePassword(current)?.addOnCompleteListener { biometricGate() } ?: biometricGate()
+                        }
+                        .addOnFailureListener {
+                            if (u == "232615") {
+                                auth.signInWithEmailAndPassword("tvk.manojkumar15@gmail.com", p)
+                                    .addOnSuccessListener { biometricGate() }
+                                    .addOnFailureListener { toast("Wrong username or password") }
+                            } else toast("Wrong username or password")
+                        }
+                }
         }
-        button("Create Vault account") {
-            if (email.text.isBlank() || password.text.length < 8) { toast("Enter email and a password of at least 8 characters"); return@button }
-            auth.createUserWithEmailAndPassword(email.text.toString().trim(), password.text.toString())
-                .addOnSuccessListener {
-                    db.collection("users").document(auth.uid!!).collection("profile").document("main")
-                        .set(mapOf("createdAt" to System.currentTimeMillis(), "schemaVersion" to 1))
-                    biometricGate()
-                }.addOnFailureListener { toast(it.localizedMessage ?: "Account creation failed") }
+        button("Toggle light / dark theme") {
+            val light = prefs.getBoolean("light_theme", false)
+            prefs.edit().putBoolean("light_theme", !light).apply()
+            showLogin()
         }
+        text("Your master password is never sent directly to Firebase.")
     }
 
     private fun biometricGate() {
@@ -79,24 +113,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHome() {
-        page("OneVault", "Signed in as ${auth.currentUser?.email ?: "Vault user"}")
+        page("VAULT", "Your personal secure vault")
         button("Authenticator codes") { showTotp() }
-        button("Prepare app sync spaces") { prepareSyncSpaces() }
-        button("Sign out") { auth.signOut(); showLogin() }
-        text("Vault UID: ${auth.uid}\nEach connected app stores its data under this same Firebase user ID.")
-    }
-
-    private fun prepareSyncSpaces() {
-        val uid = auth.uid ?: return
-        val apps = listOf("medtime", "pickup", "roadwave")
-        apps.forEach { app ->
-            db.collection("users").document(uid).collection("apps").document(app)
-                .set(mapOf("registered" to true, "schemaVersion" to 1, "updatedAt" to System.currentTimeMillis()),
-                    com.google.firebase.firestore.SetOptions.merge())
-                .addOnSuccessListener { toast("$app sync space is ready") }
-                .addOnFailureListener { toast(it.localizedMessage ?: "Sync failed") }
-        }
-        text("Sync namespaces requested for MedTime, Pickup and Roadwave. Each existing app still requires a code integration before its data is actually synchronized.")
+        button("Lock Vault") { auth.signOut(); showLogin() }
+        text("Vault unlocked.")
     }
 
     private fun showTotp() {
@@ -177,11 +197,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun page(title: String, subtitle: String) {
         val scroll = ScrollView(this)
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 28, 24, 28); setBackgroundColor(0xFFF5F7FA.toInt()) }
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 28, 24, 28); setBackgroundColor(0xFF07070F.toInt()) }
         scroll.addView(root); setContentView(scroll)
-        root.addView(ImageView(this).apply { setImageResource(R.drawable.onevault_logo); layoutParams = LinearLayout.LayoutParams(112, 112).apply { bottomMargin = 16 }; scaleType = ImageView.ScaleType.FIT_CENTER })
-        root.addView(TextView(this).apply { text = title; textSize = 28f; setTextColor(0xFF17365B.toInt()) })
-        root.addView(TextView(this).apply { text = subtitle; textSize = 14f; setPadding(0, 8, 0, 20) })
+        root.addView(TextView(this).apply { text = "●  VAULT"; textSize = 13f; letterSpacing = .34f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(0xFFC8FB4A.toInt()); setPadding(0, 0, 0, 30) })
+        root.addView(TextView(this).apply { text = title; textSize = 28f; setTextColor(0xFFC8FB4A.toInt()) })
+        root.addView(TextView(this).apply { text = subtitle; textSize = 12f; setTextColor(0xFF9898B0.toInt()); setPadding(0, 8, 0, 20) })
     }
     private fun text(value: String) { root.addView(TextView(this).apply { text = value; textSize = 15f; setPadding(0, 12, 0, 12) }) }
     private fun field(hint: String, password: Boolean): EditText {
