@@ -607,6 +607,7 @@ select.sel option{background:#0e0e1c}
         <span class="utag" id="utag" onclick="toggleUMenu()" title="Account menu"></span>
         <div class="umenu" id="umenu">
           <button onclick="closeUMenu();openChangePw()">🔑 Change Password</button>
+          <button onclick="closeUMenu();disableBiometric()">👆 Disable Fingerprint Unlock</button>
           <button class="danger" onclick="closeUMenu();openDelAcct()">🗑 Delete Account</button>
         </div>
       </div>
@@ -1170,7 +1171,7 @@ window.login=async()=>{
 
 // ── LOGOUT ────────────────────────────────────────────────
 window.logout=()=>{
-  if(unsub){unsub();unsub=null;} stopLock(); clLock();
+  if(unsub){unsub();unsub=null;} if(window.VaultNative){try{window.VaultNative.clearCredential();}catch(e){}} stopLock(); clLock();
   if(window.__clipT){ clearTimeout(window.__clipT); navigator.clipboard.writeText('').catch(()=>{}); window.__clipT=null; }
   signOut(auth).catch(()=>{});
   U=null;KEY=null;cached=[];authenticatorItems=[];if(totpTimer){clearInterval(totpTimer);totpTimer=null;}closeAuthenticator();
@@ -2074,6 +2075,10 @@ window.__vaultBiometricUnlock=(raw)=>{
 window.__vaultBiometricError=()=>toast('Fingerprint was not verified. Use your Vault password.');
 window.__vaultCredentialSaved=(ok)=>{if(ok){$('bioBtn').style.display='block';toast('Fingerprint unlock enabled on this device.');}};
 
+window.disableBiometric=()=>{
+ try{if(window.VaultNative)window.VaultNative.clearCredential();$('bioBtn').style.display='none';toast('Fingerprint unlock disabled on this device.');}
+ catch(e){toast('Could not disable fingerprint unlock.');}
+};
 // ── BOOT ─────────────────────────────────────────────────
 go('userLoginScreen');
 try{if(window.VaultNative&&window.VaultNative.hasCredential())$('bioBtn').style.display='block';}catch{}
