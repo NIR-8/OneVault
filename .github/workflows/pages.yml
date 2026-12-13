@@ -1,0 +1,42 @@
+name: Publish OneVault website
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "app/src/main/assets/vault.html"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare website
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          test -n "$FIREBASE_API_KEY" || { echo "FIREBASE_API_KEY repository secret is required"; exit 1; }
+          mkdir -p _site
+          python3 - <<'PY'
+          import os, pathlib
+          source = pathlib.Path("app/src/main/assets/vault.html").read_text()
+          key = os.environ["FIREBASE_API_KEY"]
+          if "__FIREBASE_API_KEY__" not in source:
+              raise SystemExit("Firebase API key placeholder not found")
+          pathlib.Path("_site/index.html").write_text(source.replace("__FIREBASE_API_KEY__", key))
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
