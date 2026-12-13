@@ -48,8 +48,13 @@ service cloud.firestore {
     // Only the administrator Vault account may read or delete those logs.
     match /calllogs/{logId} {
       allow create: if isPhoneAccount();
-      allow read, delete: if isVaultAdmin();
-      allow update: if false;
+      // The phone may inspect encrypted metadata to expire old records; only
+      // the administrator can decrypt and manage the contents in the Vault UI.
+      allow read, delete: if isPhoneAccount() || isVaultAdmin();
+      // Pin state is the only field the admin UI may change on an existing log.
+      allow update: if isVaultAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
+        && request.resource.data.pinned is bool;
     }
 
     // Device status is written by the phone account and viewed by the admin.
