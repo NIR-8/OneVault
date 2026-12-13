@@ -1638,6 +1638,7 @@ window.changePw=async()=>{
     catch{ return toast('Current password is incorrect'); }
     // fresh sign-in proof is required by Firebase before the sign-in secret can change
     await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(emailFor(U),await deriveAuthPw(cur,U,AUTH_VER)));
+     pickupMigrated=await migratePickupCiphertext(cur,nw);
     const newSalt=crypto.getRandomValues(new Uint8Array(16));
     const newKey=await deriveKey(nw,newSalt,KDF_NEW);
     const newToken=await enc('VAULT_OK',newKey);
@@ -1660,7 +1661,7 @@ window.changePw=async()=>{
       }catch{throw new Error('Could not re-encrypt an authenticator entry; password was not changed.');}
     }));
     await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authenticators,authBound:true,updatedAt:Date.now()});
-    try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; }
+    try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; pickupMigrated=false; }
     catch(pe){ await fsSet(U,fresh); throw new Error('Could not update sign-in; nothing was changed. '+(pe.message||'')); }
     KEY=newKey;if(window.VaultNative){try{window.VaultNative.saveCredential(U,nw);}catch(e){}} closeCvp(); sync('synced');
     toast('Vault password updated 🔐');
