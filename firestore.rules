@@ -47,7 +47,7 @@ service cloud.firestore {
     // Legacy PICKUP phone account may append encrypted call logs.
     // Only the administrator Vault account may read or delete those logs.
     match /calllogs/{logId} {
-      allow create: if isPhoneAccount();
+      allow create: if isPhoneAccount() || isVaultAdmin();
       // The phone may inspect encrypted metadata to expire old records; only
       // the administrator can decrypt and manage the contents in the Vault UI.
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
@@ -59,7 +59,7 @@ service cloud.firestore {
 
     // Device status is written by the phone account and viewed by the admin.
     match /status/phone {
-      allow create, update: if isPhoneAccount();
+      allow create, update: if isPhoneAccount() || isVaultAdmin();
       allow read: if isVaultAdmin();
       allow delete: if false;
     }
@@ -68,7 +68,7 @@ service cloud.firestore {
     // the authenticated PICKUP phone account.
     match /commands/{commandId} {
       allow create: if isVaultAdmin();
-      allow read, delete: if isPhoneAccount();
+      allow read, delete: if isPhoneAccount() || isVaultAdmin();
       allow update: if false;
     }
 
