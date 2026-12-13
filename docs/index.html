@@ -1838,7 +1838,7 @@ const NIR8Backend={
         cur.last = r.t; if (r.id) cur.ids.push(r.id);
       }
       else {
-        cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false, ids: r.id ? [r.id] : [], pinned: !!r.pinned };
+        cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false, ids: r.id ? [r.id] : [] };
         cards.push(cur);
       }
     }
