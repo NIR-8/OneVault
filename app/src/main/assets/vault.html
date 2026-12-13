@@ -2072,7 +2072,7 @@ window.__vaultBiometricUnlock=(raw)=>{
  }catch(e){toast('Could not unlock with fingerprint.');}
 };
 window.__vaultBiometricError=()=>toast('Fingerprint was not verified. Use your Vault password.');
-window.__vaultCredentialSaved=(ok)=>{if(ok)toast('Fingerprint unlock enabled on this device.');};
+window.__vaultCredentialSaved=(ok)=>{if(ok){$('bioBtn').style.display='block';toast('Fingerprint unlock enabled on this device.');}};
 
 // ── BOOT ─────────────────────────────────────────────────
 go('userLoginScreen');
