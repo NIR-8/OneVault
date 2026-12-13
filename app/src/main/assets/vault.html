@@ -824,7 +824,7 @@ select.sel option{background:#0e0e1c}
 <script type="module">
 import { initializeApp }   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, runTransaction,
-         collection, query, orderBy, limit, getDocs, addDoc, updateDoc }
+         collection, query, orderBy, limit, getDocs, addDoc, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, setPersistence, browserSessionPersistence, createUserWithEmailAndPassword,
          signInWithEmailAndPassword, signOut, updatePassword, deleteUser,
@@ -1727,6 +1727,47 @@ const NIR8Backend={
     const key = await clKey(CL.salt), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, CL_ENC.encode(JSON.stringify(obj))));
     const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64e(out);
+  }
+
+  async function pickupCipher(pass,salt,data,encrypt){
+    const raw=await crypto.subtle.importKey('raw',CL_ENC.encode(pass),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(salt),iterations:CL_ITER,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,encrypt?['encrypt']:['decrypt']);
+    if(encrypt){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,CL_ENC.encode(JSON.stringify(data))));
+      const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out);
+    }
+    const buf=b64d(data);
+    return JSON.parse(CL_DEC.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))));
+  }
+  async function migratePickupCiphertext(oldPassword,newPassword){
+    if(U!==VAULT_ID||!auth.currentUser)return false;
+    const marker=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));
+    if(!marker.exists()||marker.data().encryptionVersion!==1)return false;
+    const [logs,commands,status]=await Promise.all([
+      getDocs(collection(db,'calllogs')),getDocs(collection(db,'commands')),getDoc(doc(db,'status','phone'))
+    ]);
+    const statusExists=status.exists()&&status.data().salt&&status.data().data;
+    const total=logs.size+commands.size+(statusExists?1:0);
+    if(total>450)throw new Error('Pickup has more than 450 encrypted records. Please let its six-day cleanup finish before changing the Vault password.');
+    const newSalt=b64e(CL_ENC.encode('nir8-pickup-log-v1:'+U));
+    const batch=writeBatch(db);let writes=0;
+    for(const snap of [logs,commands]){
+      for(const d of snap.docs){
+        const v=d.data();if(!v.salt||!v.data)continue;
+        const plain=await pickupCipher(oldPassword,v.salt,v.data,false);
+        const encrypted=await pickupCipher(newPassword,newSalt,plain,true);
+        batch.update(d.ref,{salt:newSalt,data:encrypted});writes++;
+      }
+    }
+    if(statusExists){
+      const v=status.data(),plain=await pickupCipher(oldPassword,v.salt,v.data,false);
+      const encrypted=await pickupCipher(newPassword,newSalt,plain,true);
+      batch.update(status.ref,{salt:newSalt,data:encrypted});writes++;
+    }
+    if(writes)await batch.commit();
+    CL.pass=newPassword;CL.salt=newSalt;CL.logSalt=newSalt;CL.stSalt=newSalt;CL.keys.clear();
+    return true;
   }
   function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
   // logs and status are applied separately so live snapshots and the manual refresh share the same code
