@@ -78,7 +78,10 @@ service cloud.firestore {
     match /commands/{commandId} {
       allow create: if isVaultAdmin();
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
-      allow update: if false;
+      allow update: if isVaultAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
+        && request.resource.data.salt is string
+        && request.resource.data.data is string;
     }
 
     // No public access or implicit access to any other collection.
