@@ -1,5 +1,10 @@
 # OneVault
-A separate Android app foundation for a shared identity and authenticator.
+
+**One Vault. One Password. All Your Logins.**
+
+Your digital identity, secured in one place.
+
+A shared identity and authenticator for the NIR8 app ecosystem.
 
 - Package: `com.nir8.onevault`
 - Firebase project: `onekey-5067d`
