@@ -19,6 +19,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate Vault web app JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("app/src/main/assets/vault.html").read_text()
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("Vault module script not found")
+          pathlib.Path("/tmp/vault-check.mjs").write_text(match.group(1))
+          PY
+          node --check /tmp/vault-check.mjs
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         env:
