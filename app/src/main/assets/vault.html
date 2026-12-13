@@ -804,7 +804,7 @@ select.sel option{background:#0e0e1c}
 <script type="module">
 import { initializeApp }   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, runTransaction,
-         collection, query, orderBy, limit, getDocs, addDoc }
+         collection, query, orderBy, limit, getDocs, addDoc, updateDoc }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, setPersistence, browserSessionPersistence, createUserWithEmailAndPassword,
          signInWithEmailAndPassword, signOut, updatePassword, deleteUser,
@@ -1708,8 +1708,9 @@ const NIR8Backend={
     for (const d of logs) {
       try {
         const p = await clDec(d.salt, d.data); if (!salt) salt = d.salt;
-        if ((p.t || d.ts) < cut) { old.push(d.id); continue; }   // older than 6 days: removed below
-        rows.push({ t: p.t || d.ts, l: p.l }); if (prev.size && !prev.has(d.id)) fresh.push(String(p.l || ''));
+        if ((p.t || d.ts) < cut && d.pinned !== true) { old.push(d.id); continue; }
+        rows.push({ t: p.t || d.ts, l: p.l, id: d.id, pinned: d.pinned === true });
+        if (prev.size && !prev.has(d.id)) fresh.push(String(p.l || ''));
       } catch { bad++; }
     }
     if (logs.length && bad === logs.length) throw new Error('wrong-passphrase');
@@ -1757,9 +1758,18 @@ const NIR8Backend={
     const cards = []; let cur = null;
     for (const r of rows) {
       const line = String(r.l || '');
-      if (/^Incoming call from /.test(line)) { cur = { t: r.t, last: r.t, title: line.replace('Incoming call from ', ''), lines: [], call: true }; cards.push(cur); }
-      else if (cur && cur.call && r.t - cur.last < 10 * 60e3) { cur.lines.push(line.replace(/^\s*->\s*/, '').replace(/^\s*!\s*/, 'Warning: ')); cur.last = r.t; }
-      else { cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false }; cards.push(cur); }
+      if (/^Incoming call from /.test(line)) {
+        cur = { t: r.t, last: r.t, title: line.replace('Incoming call from ', ''), lines: [], call: true, ids: r.id ? [r.id] : [], pinned: !!r.pinned };
+        cards.push(cur);
+      }
+      else if (cur && cur.call && r.t - cur.last < 10 * 60e3) {
+        cur.lines.push(line.replace(/^\s*->\s*/, '').replace(/^\s*!\s*/, 'Warning: '));
+        cur.last = r.t; if (r.id) cur.ids.push(r.id); cur.pinned = cur.pinned || !!r.pinned;
+      }
+      else {
+        cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false, ids: r.id ? [r.id] : [], pinned: !!r.pinned };
+        cards.push(cur);
+      }
     }
     return cards.reverse();
   }
@@ -1836,6 +1846,10 @@ const NIR8Backend={
       const top = h('div', { class: 'cl-top' }, h('b', {}, c.title), h('span', { class: 'sp' }), h('span', { class: 'muted small' }, clTime(c.t)));
       if (c.call) { const [label, cls] = clOutcome(c.lines.join(' ')); top.append(h('span', { class: 'cl-badge cl-' + cls }, label)); }
       if (num) top.append(h('button', { class: 'btn tiny', type: 'button', onclick: () => { const to = $('clTo'); to.value = num; $('clText').focus(); to.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Text'));
+      if (c.ids && c.ids.length) top.append(h('button', { class: 'btn tiny', type: 'button', onclick: async () => {
+        try { await NIR8Backend.callsPin(c.ids, !c.pinned); await clRefresh(true); toast(c.pinned ? 'Log unpinned.' : 'Log pinned.', 'ok'); }
+        catch (e) { toast('Could not update pin: ' + (e.message || e), 'bad'); }
+      } }, c.pinned ? '📌 Unpin' : 'Pin'));
       const card = h('div', { class: 'card cl-call' }, top);
       if (c.lines.length) card.append(h('ul', { class: 'cl-lines' }, c.lines.map((l) => h('li', {}, l))));
       box.append(card);
