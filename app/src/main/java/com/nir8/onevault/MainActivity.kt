@@ -14,6 +14,10 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.ViewCompat
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -28,8 +32,11 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep Android system bars visible and keep WebView content inside their safe area.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(7, 7, 15)
         window.navigationBarColor = android.graphics.Color.rgb(7, 7, 15)
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         webView = WebView(this)
         webView.setBackgroundColor(android.graphics.Color.rgb(7, 7, 15))
         webView.settings.apply {
@@ -48,7 +55,16 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(VaultBridge(), "VaultNative")
+        webView.clipToPadding = true
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
+        }
         setContentView(webView)
+        ViewCompat.requestApplyInsets(webView)
         val html = assets.open("vault.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
             .replace("__FIREBASE_API_KEY__", BuildConfig.FIREBASE_API_KEY)
         webView.loadDataWithBaseURL("https://vault.nir8.invalid/", html, "text/html", "UTF-8", null)
