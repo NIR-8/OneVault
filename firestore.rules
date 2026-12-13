@@ -16,10 +16,10 @@ service cloud.firestore {
 
     function isVaultAdmin() {
       return signedIn()
-        && (
-          request.auth.token.email == 'tvk.manojkumar15@gmail.com'
-          || request.auth.token.email == '232615@vault.nir8.invalid'
-        );
+        && request.auth.uid in [
+          'OZsXflHHvVSf3GPFjWaCkBinehG2',
+          'EsTjJPQyArUUKEeWURDTGNhJ1V23'
+        ];
     }
 
     function ownsLegacyVault(username) {
