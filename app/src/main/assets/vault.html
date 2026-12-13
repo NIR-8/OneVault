@@ -1160,7 +1160,7 @@ window.login=async()=>{
   let key;try{key=await deriveKey(p,fromB64(data.salt),data.iter||KDF_OLD);if(await dec(data.verifyToken,key)!=='VAULT_OK')throw 0;}
   catch{await signOut(auth);return toast('Wrong username or password');}
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
-  U=u;KEY=key;if(u===VAULT_ID&&typeof CL!=='undefined'){CL.pass=p;CL.keys.clear();}if(!window.__vaultBiometricMode&&window.VaultNative&&!window.VaultNative.hasCredential()){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
+  U=u;KEY=key;if(u===VAULT_ID&&typeof CL!=='undefined'){try{const pm=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));if(pm.exists()&&pm.data().encryptionVersion===1){CL.pass=p;CL.keys.clear();}else{CL.pass='';}}catch{CL.pass='';}}if(!window.__vaultBiometricMode&&window.VaultNative&&!window.VaultNative.hasCredential()){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
   if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
