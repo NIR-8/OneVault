@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = WebChromeClient()
         setContentView(webView)
         val html = assets.open("vault.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            .replace("__FIREBASE_API_KEY__", BuildConfig.FIREBASE_API_KEY)
         webView.loadDataWithBaseURL("https://vault.nir8.invalid/", html, "text/html", "UTF-8", null)
     }
 
