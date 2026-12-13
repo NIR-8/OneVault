@@ -583,6 +583,7 @@ select.sel option{background:#0e0e1c}
       <div class="field"><label>Username</label><input type="text" id="lUser" placeholder="your Vault user ID" autocomplete="username" spellcheck="false" onkeydown="if(event.key==='Enter')login()"/></div>
       <div class="field"><label>Master Password</label><div class="iw"><input type="password" id="lPass" placeholder="your Vault master password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"/><button class="eye" onclick="vis('lPass')" tabindex="-1">👁</button></div></div>
       <button class="btn btn-p" id="loginBtn" onclick="login()">Unlock Vault</button>
+      <button class="btn btn-g" id="bioBtn" onclick="biometricLogin()" style="display:none">Unlock with fingerprint</button>
       <button class="btn btn-g" onclick="go('regScreen')">Create a new Vault account</button>
     </div>
 
@@ -1159,12 +1160,12 @@ window.login=async()=>{
   let key;try{key=await deriveKey(p,fromB64(data.salt),data.iter||KDF_OLD);if(await dec(data.verifyToken,key)!=='VAULT_OK')throw 0;}
   catch{await signOut(auth);return toast('Wrong username or password');}
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
-  U=u;KEY=key;$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
+  U=u;KEY=key;if(!window.__vaultBiometricMode&&window.VaultNative){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
   if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
  }catch(e){toast(friendlyErr(e));}
- finally{busy('loginBtn',false,'Unlock Vault');}
+ finally{window.__vaultBiometricMode=false;busy('loginBtn',false,'Unlock Vault');}
 };
 
 // ── LOGOUT ────────────────────────────────────────────────
@@ -2051,8 +2052,25 @@ window.removeAuthenticator=async(id)=>{
  catch(e){toast('Could not delete authenticator: '+e.message);}
 };
 
+
+window.biometricLogin=()=>{
+ try{
+  if(!window.VaultNative||!window.VaultNative.hasCredential())return toast('Enable fingerprint unlock after signing in once.');
+  window.VaultNative.biometricUnlock();
+ }catch(e){toast('Fingerprint unlock is unavailable on this device.');}
+};
+window.__vaultBiometricUnlock=(raw)=>{
+ try{
+  const v=JSON.parse(raw);$('lUser').value=v.user;$('lPass').value=v.password;
+  window.__vaultBiometricMode=true;login();
+ }catch(e){toast('Could not unlock with fingerprint.');}
+};
+window.__vaultBiometricError=()=>toast('Fingerprint was not verified. Use your Vault password.');
+window.__vaultCredentialSaved=(ok)=>{if(ok)toast('Fingerprint unlock enabled on this device.');};
+
 // ── BOOT ─────────────────────────────────────────────────
 go('userLoginScreen');
+try{if(window.VaultNative&&window.VaultNative.hasCredential())$('bioBtn').style.display='block';}catch{}
 </script>
 </body>
 </html>
