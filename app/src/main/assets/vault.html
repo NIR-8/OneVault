@@ -601,6 +601,7 @@ select.sel option{background:#0e0e1c}
       <div class="ltimer" id="ltimer">🔒 1:12</div>
       <button class="ib" id="themeBtn" onclick="toggleTheme()" title="Toggle dark / light mode">🌙</button>
       <button class="ib" id="callsBtn" onclick="openCalls()" title="Pickup calls and phone controls" style="display:none">☎</button>
+      <button class="ib" onclick="openAuthenticator()" title="Authenticator codes">🔐</button>
           <div class="uwrap" id="userAccountWrap">
         <span class="utag" id="utag" onclick="toggleUMenu()" title="Account menu"></span>
         <div class="umenu" id="umenu">
@@ -800,6 +801,23 @@ select.sel option{background:#0e0e1c}
 
 <div class="toast" id="toast"><span class="tdot"></span><span id="tmsg"></span></div>
 
+
+<div id="totpModal" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:18px">
+  <div style="width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--glass-hi);border:1px solid var(--bhi);border-radius:18px;padding:20px;backdrop-filter:var(--blur)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <b style="font-family:var(--sans);font-size:18px">Authenticator</b>
+      <button class="ib" onclick="closeAuthenticator()">✕</button>
+    </div>
+    <p class="ssub" style="margin-bottom:14px">TOTP codes refresh every 30 seconds. Secrets are encrypted inside your Vault. Keep service recovery codes separately.</p>
+    <div class="field"><label>Service / issuer</label><input id="totpIssuer" type="text" placeholder="e.g. Google"></div>
+    <div class="field"><label>Account</label><input id="totpAccount" type="text" placeholder="e.g. account name"></div>
+    <div class="field"><label>Secret key (Base32)</label><input id="totpSecret" type="text" autocomplete="off" placeholder="Paste the authenticator secret"></div>
+    <button class="btn btn-p" onclick="addAuthenticator()">Add authenticator</button>
+    <div id="totpRows" style="margin-top:16px;display:flex;flex-direction:column;gap:8px"></div>
+    <button class="btn btn-g" onclick="closeAuthenticator()">Close</button>
+  </div>
+</div>
+
 <!-- ══════════════ JAVASCRIPT ══════════════ -->
 <script type="module">
 import { initializeApp }   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -909,6 +927,7 @@ window.$  = $; // expose for inline onclick
 
 // ── STATE ────────────────────────────────────────────────
 let U=null, KEY=null, unsub=null, cached=[], activeCat='all', editId=null, editOrigPw=null, delId=null;
+let authenticatorItems=[];let totpTimer=null;
 
 // ── ACCOUNT MENU (Change Password / Delete Account) ──────
 window.toggleUMenu=()=>{ $('umenu').classList.toggle('on'); };
@@ -1142,7 +1161,7 @@ window.login=async()=>{
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
   U=u;KEY=key;$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
-  if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];render();}sync('synced');},err=>{console.error(err);sync('error');});
+  if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
  }catch(e){toast(friendlyErr(e));}
  finally{busy('loginBtn',false,'Unlock Vault');}
@@ -1153,7 +1172,7 @@ window.logout=()=>{
   if(unsub){unsub();unsub=null;} stopLock(); clLock();
   if(window.__clipT){ clearTimeout(window.__clipT); navigator.clipboard.writeText('').catch(()=>{}); window.__clipT=null; }
   signOut(auth).catch(()=>{});
-  U=null;KEY=null;cached=[];
+  U=null;KEY=null;cached=[];authenticatorItems=[];if(totpTimer){clearInterval(totpTimer);totpTimer=null;}closeAuthenticator();
   $('userAccountWrap').style.display='';
   $('callsPane').style.display='none';
   const body=document.querySelector('#vault .vbody');if(body)body.style.display='flex';
@@ -1968,6 +1987,68 @@ window.closeCalls=()=>{
   S.tab='vault';
   $('callsPane').style.display='none';
   const body=document.querySelector('#vault .vbody');if(body)body.style.display='flex';
+};
+
+
+function base32Bytes(value){
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,buffer=0,out=[];
+ for(const ch of value.toUpperCase().replace(/[ =-]/g,'')){
+  if(ch==='=')break;const v=alphabet.indexOf(ch);if(v<0)throw new Error('Secret must be Base32 (A–Z and 2–7).');
+  buffer=(buffer<<5)|v;bits+=5;if(bits>=8){out.push((buffer>>(bits-8))&255);bits-=8;}
+ }
+ if(out.length<10)throw new Error('Secret key is too short.');
+ return new Uint8Array(out);
+}
+async function totpCode(secret){
+ const key=await crypto.subtle.importKey('raw',base32Bytes(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+ const counter=Math.floor(Date.now()/30000),msg=new Uint8Array(8);let n=counter;
+ for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
+ const h=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg)),off=h[19]&15;
+ const bin=((h[off]&127)<<24)|((h[off+1]&255)<<16)|((h[off+2]&255)<<8)|(h[off+3]&255);
+ return String(bin%1000000).padStart(6,'0');
+}
+window.openAuthenticator=()=>{
+ if(!U||!KEY)return toast('Unlock your Vault first.');
+ $('totpModal').style.display='flex';renderAuthenticatorRows();
+ if(totpTimer)clearInterval(totpTimer);totpTimer=setInterval(renderAuthenticatorRows,1000);
+};
+window.closeAuthenticator=()=>{
+ $('totpModal').style.display='none';if(totpTimer){clearInterval(totpTimer);totpTimer=null;}
+};
+async function renderAuthenticatorRows(){
+ const root=$('totpRows');if(!root||!U||!KEY)return;root.textContent='';
+ if(!authenticatorItems.length){root.textContent='No authenticator accounts added yet.';return;}
+ for(const item of authenticatorItems){
+  try{
+   const vals=await Promise.all([dec(item.issuer,KEY),dec(item.account,KEY),dec(item.secret,KEY)]);
+   const code=await totpCode(vals[2]),remaining=30-Math.floor((Date.now()/1000)%30);
+   const row=document.createElement('div');row.style.cssText='padding:12px;border:1px solid var(--b);border-radius:12px;background:var(--card)';
+   const title=document.createElement('div');title.style.cssText='font-size:12px;color:var(--sub)';title.textContent=vals[0]+' · '+vals[1];
+   const digits=document.createElement('div');digits.style.cssText='font:700 28px var(--mono);letter-spacing:.18em;color:var(--accent);margin:5px 0';digits.textContent=code;
+   const foot=document.createElement('div');foot.style.cssText='display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)';
+   const time=document.createElement('span');time.textContent='Refresh in '+remaining+'s';
+   const copy=document.createElement('button');copy.className='tbtn';copy.textContent='Copy';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Code copied.')).catch(()=>toast('Copy unavailable.'));
+   const remove=document.createElement('button');remove.className='tbtn';remove.textContent='Delete';remove.onclick=()=>removeAuthenticator(item.id);
+   foot.append(time,copy,remove);row.append(title,digits,foot);root.append(row);
+  }catch(e){const row=document.createElement('div');row.textContent='An authenticator entry could not be decrypted.';root.append(row);}
+ }
+}
+window.addAuthenticator=async()=>{
+ const issuer=$('totpIssuer').value.trim(),account=$('totpAccount').value.trim(),secret=$('totpSecret').value.trim().replace(/\s/g,'').toUpperCase();
+ if(!issuer||!account||!secret)return toast('Complete all authenticator fields.');
+ try{
+  base32Bytes(secret);const fresh=await fsGet(U),items=fresh.authenticators||[];
+  const record={id:crypto.randomUUID(),issuer:await enc(issuer,KEY),account:await enc(account,KEY),secret:await enc(secret,KEY),createdAt:Date.now()};
+  await fsSet(U,{...fresh,authenticators:[...items,record],updatedAt:Date.now()});
+  authenticatorItems=[...items,record];$('totpIssuer').value='';$('totpAccount').value='';$('totpSecret').value='';
+  renderAuthenticatorRows();toast('Authenticator added securely.');
+ }catch(e){toast('Could not save authenticator: '+e.message);}
+};
+window.removeAuthenticator=async(id)=>{
+ if(!confirm('Delete this authenticator entry?'))return;
+ try{const fresh=await fsGet(U),items=(fresh.authenticators||[]).filter(x=>x.id!==id);
+ await fsSet(U,{...fresh,authenticators:items,updatedAt:Date.now()});authenticatorItems=items;renderAuthenticatorRows();}
+ catch(e){toast('Could not delete authenticator: '+e.message);}
 };
 
 // ── BOOT ─────────────────────────────────────────────────
