@@ -1657,7 +1657,7 @@ window.changePw=async()=>{
       try{
         const [issuer,account,secret]=await Promise.all([dec(a.issuer,oldKey),dec(a.account,oldKey),dec(a.secret,oldKey)]);
         return {...a,issuer:await enc(issuer,newKey),account:await enc(account,newKey),secret:await enc(secret,newKey)};
-      }catch{return a;}
+      }catch{throw new Error('Could not re-encrypt an authenticator entry; password was not changed.');}
     }));
     await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authenticators,authBound:true,updatedAt:Date.now()});
     try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; }
