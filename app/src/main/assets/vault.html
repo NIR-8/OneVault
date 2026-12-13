@@ -1631,6 +1631,7 @@ window.changePw=async()=>{
   if(nw!==conf)return toast('New passwords do not match');
   if(cur===nw)return toast('New password must differ from current');
   busy('cvpBtn',true,'Re-encrypting…'); sync('syncing');
+  let pickupMigrated=false;
   try{
     const fresh=await fsGet(U);
     const oldKey=await deriveKey(cur,fromB64(fresh.salt),fresh.iter||KDF_OLD);
@@ -1665,7 +1666,7 @@ window.changePw=async()=>{
     catch(pe){ await fsSet(U,fresh); throw new Error('Could not update sign-in; nothing was changed. '+(pe.message||'')); }
     KEY=newKey;if(window.VaultNative){try{window.VaultNative.saveCredential(U,nw);}catch(e){}} closeCvp(); sync('synced');
     toast('Vault password updated 🔐');
-  }catch(e){ sync('error'); toast('Error: '+e.message); }
+  }catch(e){ if(pickupMigrated){try{await migratePickupCiphertext(nw,cur);}catch(rollback){e=new Error(e.message+' Pickup log-key rollback also failed; keep this session open and contact support.');}} sync('error'); toast('Error: '+e.message); }
   finally{ busy('cvpBtn',false,'Update Password'); }
 };
 
