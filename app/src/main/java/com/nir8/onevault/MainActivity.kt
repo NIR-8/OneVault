@@ -83,7 +83,7 @@ class MainActivity : AppCompatActivity() {
                                 webView.evaluateJavascript("window.__vaultCredentialSaved && window.__vaultCredentialSaved(false)", null)
                             }
                         },
-                        { webView.evaluateJavascript("window.__vaultCredentialSaved && window.__vaultCredentialSaved(false)", null) }
+                        { clearCredential(); webView.evaluateJavascript("window.__vaultCredentialSaved && window.__vaultCredentialSaved(false)", null) }
                     )
                     prompt.authenticate(promptInfo("Enable fingerprint unlock"), BiometricPrompt.CryptoObject(cipher))
                 } catch (e: Exception) {
