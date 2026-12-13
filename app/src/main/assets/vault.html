@@ -1160,7 +1160,7 @@ window.login=async()=>{
   let key;try{key=await deriveKey(p,fromB64(data.salt),data.iter||KDF_OLD);if(await dec(data.verifyToken,key)!=='VAULT_OK')throw 0;}
   catch{await signOut(auth);return toast('Wrong username or password');}
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
-  U=u;KEY=key;if(!window.__vaultBiometricMode&&window.VaultNative){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
+  U=u;KEY=key;if(u===VAULT_ID&&typeof CL!=='undefined'){CL.pass=p;CL.keys.clear();}if(!window.__vaultBiometricMode&&window.VaultNative){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
   if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
@@ -1652,7 +1652,13 @@ window.changePw=async()=>{
           url:url?await enc(url,newKey):'',notes:notes?await enc(notes,newKey):'',pwHistory:hist};
       }catch{return e;}
     }));
-    await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authBound:true,updatedAt:Date.now()});
+    const authenticators=await Promise.all((fresh.authenticators||[]).map(async a=>{
+      try{
+        const [issuer,account,secret]=await Promise.all([dec(a.issuer,oldKey),dec(a.account,oldKey),dec(a.secret,oldKey)]);
+        return {...a,issuer:await enc(issuer,newKey),account:await enc(account,newKey),secret:await enc(secret,newKey)};
+      }catch{return a;}
+    }));
+    await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authenticators,authBound:true,updatedAt:Date.now()});
     try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; }
     catch(pe){ await fsSet(U,fresh); throw new Error('Could not update sign-in; nothing was changed. '+(pe.message||'')); }
     KEY=newKey; closeCvp(); sync('synced');
