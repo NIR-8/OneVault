@@ -16,11 +16,11 @@ Suggested collections:
 - Pickup: `settings`, `handledCalls`, `activityLogs`
 - Roadwave: `settings`, `history`, `friends`
 
-Each record should include `updatedAt` (server timestamp), `createdAt`, `schemaVersion`, and a stable client-generated record ID. Keep pinned state as a field on the record. Never put passwords, TOTP seeds, service-account keys, or call-service credentials in these documents.
+Each record should include `updatedAt` (server timestamp), `createdAt`, `schemaVersion`, and a stable client-generated record ID. Do not store pin state on log/history records. Never put passwords, TOTP seeds, service-account keys, or call-service credentials in these documents.
 
 ## Six-day retention
 
-For unpinned log/history records, retain records while `createdAt >= now - 6 days`; delete older unpinned records. Pinned records must be excluded from cleanup. Apply the same rule locally and in the trusted backend so offline devices cannot resurrect expired records. Do not apply log expiry to medicine definitions or schedules.
+Retain all log/history records only while `createdAt >= now - 6 days`; delete older records regardless of legacy pin metadata. Apply the same rule locally and in the trusted backend so offline devices cannot resurrect expired records. Do not apply log expiry to medicine definitions or schedules.
 
 ## Migration sequence
 
