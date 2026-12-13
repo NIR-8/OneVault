@@ -14,6 +14,8 @@ Create a Firebase Android app with package `com.nir8.onevault`. Add GitHub Actio
 - `FIREBASE_PROJECT_ID` = `onekey-5067d`
 - `FIREBASE_STORAGE_BUCKET` = `onekey-5067d.firebasestorage.app`
 
+After adding or changing these secrets, trigger a new GitHub Actions build and install the newly generated APK; previously downloaded APKs do not receive updated configuration.
+
 The API key is a client identifier, not a server secret; restrict it by Android package and signing certificate. Never put service-account JSON or private keys in the APK or repository.
 
 ## Firestore layout
