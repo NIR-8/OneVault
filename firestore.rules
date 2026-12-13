@@ -1,17 +1,73 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+    function signedIn() {
+      return request.auth != null;
+    }
 
-    // Each app stores its data under users/{uid}/{app}/{document}.
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isPhoneAccount() {
+      return signedIn()
+        && request.auth.token.email == 'phone@calls.nir8.invalid';
+    }
+
+    function isVaultAdmin() {
+      return signedIn()
+        && (
+          request.auth.token.email == 'tvk.manojkumar15@gmail.com'
+          || request.auth.token.email == '232615@vault.nir8.invalid'
+        );
+    }
+
+    function ownsLegacyVault(username) {
+      return signedIn() && (
+        request.auth.token.email == username + '@vault.nir8.invalid'
+        || (
+          username == '232615'
+          && request.auth.token.email == 'tvk.manojkumar15@gmail.com'
+        )
+      );
+    }
+
+    // Shared account namespace for app-owned data.
     match /users/{uid}/{document=**} {
       allow read, write: if owns(uid);
     }
 
-    // TOTP secrets must NEVER be stored in Firestore. Keep them encrypted
-    // with Android Keystore on-device. This ruleset intentionally denies
-    // public access to all other documents.
+    // Compatibility for existing OneVault accounts while their data is
+    // migrated from username-keyed documents to users/{uid}/vault/main.
+    // A signed-in account can access only its own username-derived document.
+    match /vaults/{username} {
+      allow read, write: if ownsLegacyVault(username);
+    }
+
+    // Legacy PICKUP phone account may append encrypted call logs.
+    // Only the administrator Vault account may read or delete those logs.
+    match /calllogs/{logId} {
+      allow create: if isPhoneAccount();
+      allow read, delete: if isVaultAdmin();
+      allow update: if false;
+    }
+
+    // Device status is written by the phone account and viewed by the admin.
+    match /status/phone {
+      allow create, update: if isPhoneAccount();
+      allow read: if isVaultAdmin();
+      allow delete: if false;
+    }
+
+    // Commands are created by the administrator and consumed/deleted by
+    // the authenticated PICKUP phone account.
+    match /commands/{commandId} {
+      allow create: if isVaultAdmin();
+      allow read, delete: if isPhoneAccount();
+      allow update: if false;
+    }
+
+    // No public access or implicit access to any other collection.
     match /{document=**} {
       allow read, write: if false;
     }
