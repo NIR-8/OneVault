@@ -2117,7 +2117,7 @@ window.__vaultBiometricUnlock=(raw)=>{
  }catch(e){toast('Could not unlock with fingerprint.');}
 };
 window.__vaultBiometricError=()=>{try{if(!window.VaultNative||!window.VaultNative.hasCredential())$('bioBtn').style.display='none';}catch{}toast('Fingerprint was not verified. Use your Vault password.');};
-window.__vaultCredentialSaved=(ok)=>{if(ok){$('bioBtn').style.display='block';toast('Fingerprint unlock enabled on this device.');}};
+window.__vaultCredentialSaved=(ok)=>{if(ok){$('bioBtn').style.display='block';toast('Fingerprint unlock enabled on this device.');}else{try{if(!window.VaultNative||!window.VaultNative.hasCredential())$('bioBtn').style.display='none';}catch{}}};
 
 window.disableBiometric=()=>{
  try{if(window.VaultNative)window.VaultNative.clearCredential();$('bioBtn').style.display='none';toast('Fingerprint unlock disabled on this device.');}
