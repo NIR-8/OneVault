@@ -196,18 +196,79 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun page(title: String, subtitle: String) {
+        val light = prefs.getBoolean("light_theme", false)
+        val background = if (light) 0xFFF4F4F8.toInt() else 0xFF07070F.toInt()
+        val foreground = if (light) 0xFF15151F.toInt() else 0xFFE8E8F2.toInt()
+        val secondary = if (light) 0xFF55556B.toInt() else 0xFF9898B0.toInt()
+        val accent = if (light) 0xFF7EA616.toInt() else 0xFFC8FB4A.toInt()
+        window.statusBarColor = background
+        window.navigationBarColor = background
         val scroll = ScrollView(this)
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 28, 24, 28); setBackgroundColor(0xFF07070F.toInt()) }
-        scroll.addView(root); setContentView(scroll)
-        root.addView(TextView(this).apply { text = "●  VAULT"; textSize = 13f; letterSpacing = .34f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(0xFFC8FB4A.toInt()); setPadding(0, 0, 0, 30) })
-        root.addView(TextView(this).apply { text = title; textSize = 28f; setTextColor(0xFFC8FB4A.toInt()) })
-        root.addView(TextView(this).apply { text = subtitle; textSize = 12f; setTextColor(0xFF9898B0.toInt()); setPadding(0, 8, 0, 20) })
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(28, 34, 28, 28)
+            setBackgroundColor(background)
+        }
+        scroll.setBackgroundColor(background)
+        scroll.addView(root)
+        setContentView(scroll)
+        root.addView(TextView(this).apply {
+            text = "●  VAULT"; textSize = 13f; letterSpacing = .34f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(accent); setPadding(0, 0, 0, 34)
+        })
+        root.addView(TextView(this).apply {
+            text = title; textSize = 29f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(foreground)
+        })
+        root.addView(TextView(this).apply {
+            text = subtitle; textSize = 12f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(secondary); setPadding(0, 8, 0, 24)
+        })
     }
-    private fun text(value: String) { root.addView(TextView(this).apply { text = value; textSize = 15f; setPadding(0, 12, 0, 12) }) }
+    private fun text(value: String) {
+        val light = prefs.getBoolean("light_theme", false)
+        root.addView(TextView(this).apply {
+            text = value; textSize = 12f
+            setTextColor(if (light) 0xFF55556B.toInt() else 0xFF9898B0.toInt())
+            typeface = android.graphics.Typeface.MONOSPACE
+            setPadding(0, 12, 0, 12)
+        })
+    }
     private fun field(hint: String, password: Boolean): EditText {
-        val edit = EditText(this).apply { this.hint = hint; inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT }
-        root.addView(edit); return edit
+        val light = prefs.getBoolean("light_theme", false)
+        val edit = EditText(this).apply {
+            this.hint = hint
+            textSize = 14f
+            setTextColor(if (light) 0xFF15151F.toInt() else 0xFFE8E8F2.toInt())
+            setHintTextColor(if (light) 0xFF8A8AA0.toInt() else 0xFF5A5A72.toInt())
+            typeface = android.graphics.Typeface.MONOSPACE
+            inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+            setPadding(14, 10, 14, 10)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (light) 0xFFFFFFFF.toInt() else 0xFF101020.toInt())
+                setStroke(1, if (light) 0x220A0A1E else 0x22FFFFFF)
+                cornerRadius = 8f
+            }
+        }
+        root.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        return edit
     }
-    private fun button(label: String, action: () -> Unit) { root.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } }) }
+    private fun button(label: String, action: () -> Unit) {
+        val light = prefs.getBoolean("light_theme", false)
+        root.addView(Button(this).apply {
+            text = label; isAllCaps = false; textSize = 13f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(if (light) 0xFF15151F.toInt() else 0xFF07070F.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (light) 0xFF7EA616.toInt() else 0xFFC8FB4A.toInt())
+                cornerRadius = 8f
+            }
+            setOnClickListener { action() }
+        }, LinearLayout.LayoutParams(-1, 50).apply { topMargin = 8 })
+    }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }
