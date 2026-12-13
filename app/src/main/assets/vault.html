@@ -583,6 +583,7 @@ select.sel option{background:#0e0e1c}
       <div class="field"><label>Username</label><input type="text" id="lUser" placeholder="your Vault user ID" autocomplete="username" spellcheck="false" onkeydown="if(event.key==='Enter')login()"/></div>
       <div class="field"><label>Master Password</label><div class="iw"><input type="password" id="lPass" placeholder="your Vault master password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"/><button class="eye" onclick="vis('lPass')" tabindex="-1">👁</button></div></div>
       <button class="btn btn-p" id="loginBtn" onclick="login()">Unlock Vault</button>
+      <button class="btn btn-g" id="bioBtn" onclick="biometricLogin()" style="display:none">Unlock with fingerprint</button>
       <button class="btn btn-g" onclick="go('regScreen')">Create a new Vault account</button>
     </div>
 
@@ -601,10 +602,12 @@ select.sel option{background:#0e0e1c}
       <div class="ltimer" id="ltimer">🔒 1:12</div>
       <button class="ib" id="themeBtn" onclick="toggleTheme()" title="Toggle dark / light mode">🌙</button>
       <button class="ib" id="callsBtn" onclick="openCalls()" title="Pickup calls and phone controls" style="display:none">☎</button>
+      <button class="ib" onclick="openAuthenticator()" title="Authenticator codes">🔐</button>
           <div class="uwrap" id="userAccountWrap">
         <span class="utag" id="utag" onclick="toggleUMenu()" title="Account menu"></span>
         <div class="umenu" id="umenu">
           <button onclick="closeUMenu();openChangePw()">🔑 Change Password</button>
+          <button onclick="closeUMenu();disableBiometric()">👆 Disable Fingerprint Unlock</button>
           <button class="danger" onclick="closeUMenu();openDelAcct()">🗑 Delete Account</button>
         </div>
       </div>
@@ -800,11 +803,28 @@ select.sel option{background:#0e0e1c}
 
 <div class="toast" id="toast"><span class="tdot"></span><span id="tmsg"></span></div>
 
+
+<div id="totpModal" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:18px">
+  <div style="width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--glass-hi);border:1px solid var(--bhi);border-radius:18px;padding:20px;backdrop-filter:var(--blur)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <b style="font-family:var(--sans);font-size:18px">Authenticator</b>
+      <button class="ib" onclick="closeAuthenticator()">✕</button>
+    </div>
+    <p class="ssub" style="margin-bottom:14px">TOTP codes refresh every 30 seconds. Secrets are encrypted inside your Vault. Keep service recovery codes separately.</p>
+    <div class="field"><label>Service / issuer</label><input id="totpIssuer" type="text" placeholder="e.g. Google"></div>
+    <div class="field"><label>Account</label><input id="totpAccount" type="text" placeholder="e.g. account name"></div>
+    <div class="field"><label>Secret key (Base32)</label><input id="totpSecret" type="text" autocomplete="off" placeholder="Paste the authenticator secret"></div>
+    <button class="btn btn-p" onclick="addAuthenticator()">Add authenticator</button>
+    <div id="totpRows" style="margin-top:16px;display:flex;flex-direction:column;gap:8px"></div>
+    <button class="btn btn-g" onclick="closeAuthenticator()">Close</button>
+  </div>
+</div>
+
 <!-- ══════════════ JAVASCRIPT ══════════════ -->
 <script type="module">
 import { initializeApp }   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, runTransaction,
-         collection, query, orderBy, limit, getDocs, addDoc }
+         collection, query, orderBy, limit, getDocs, addDoc, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, setPersistence, browserSessionPersistence, createUserWithEmailAndPassword,
          signInWithEmailAndPassword, signOut, updatePassword, deleteUser,
@@ -909,6 +929,7 @@ window.$  = $; // expose for inline onclick
 
 // ── STATE ────────────────────────────────────────────────
 let U=null, KEY=null, unsub=null, cached=[], activeCat='all', editId=null, editOrigPw=null, delId=null;
+let authenticatorItems=[];let totpTimer=null;
 
 // ── ACCOUNT MENU (Change Password / Delete Account) ──────
 window.toggleUMenu=()=>{ $('umenu').classList.toggle('on'); };
@@ -1140,12 +1161,12 @@ window.login=async()=>{
   let key;try{key=await deriveKey(p,fromB64(data.salt),data.iter||KDF_OLD);if(await dec(data.verifyToken,key)!=='VAULT_OK')throw 0;}
   catch{await signOut(auth);return toast('Wrong username or password');}
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
-  U=u;KEY=key;$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
+  U=u;KEY=key;if(u===VAULT_ID&&typeof CL!=='undefined'){try{const pm=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));if(pm.exists()&&pm.data().encryptionVersion===1){CL.pass=p;CL.keys.clear();}else{CL.pass='';}}catch{CL.pass='';}}if(!window.__vaultBiometricMode&&window.VaultNative&&!window.VaultNative.hasCredential()){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(u===VAULT_ID?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
-  if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];render();}sync('synced');},err=>{console.error(err);sync('error');});
+  if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
  }catch(e){toast(friendlyErr(e));}
- finally{busy('loginBtn',false,'Unlock Vault');}
+ finally{window.__vaultBiometricMode=false;busy('loginBtn',false,'Unlock Vault');}
 };
 
 // ── LOGOUT ────────────────────────────────────────────────
@@ -1153,7 +1174,7 @@ window.logout=()=>{
   if(unsub){unsub();unsub=null;} stopLock(); clLock();
   if(window.__clipT){ clearTimeout(window.__clipT); navigator.clipboard.writeText('').catch(()=>{}); window.__clipT=null; }
   signOut(auth).catch(()=>{});
-  U=null;KEY=null;cached=[];
+  U=null;KEY=null;cached=[];authenticatorItems=[];if(totpTimer){clearInterval(totpTimer);totpTimer=null;}closeAuthenticator();
   $('userAccountWrap').style.display='';
   $('callsPane').style.display='none';
   const body=document.querySelector('#vault .vbody');if(body)body.style.display='flex';
@@ -1610,6 +1631,7 @@ window.changePw=async()=>{
   if(nw!==conf)return toast('New passwords do not match');
   if(cur===nw)return toast('New password must differ from current');
   busy('cvpBtn',true,'Re-encrypting…'); sync('syncing');
+  let pickupMigrated=false;
   try{
     const fresh=await fsGet(U);
     const oldKey=await deriveKey(cur,fromB64(fresh.salt),fresh.iter||KDF_OLD);
@@ -1617,6 +1639,7 @@ window.changePw=async()=>{
     catch{ return toast('Current password is incorrect'); }
     // fresh sign-in proof is required by Firebase before the sign-in secret can change
     await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(emailFor(U),await deriveAuthPw(cur,U,AUTH_VER)));
+     pickupMigrated=await migratePickupCiphertext(cur,nw);
     const newSalt=crypto.getRandomValues(new Uint8Array(16));
     const newKey=await deriveKey(nw,newSalt,KDF_NEW);
     const newToken=await enc('VAULT_OK',newKey);
@@ -1632,12 +1655,18 @@ window.changePw=async()=>{
           url:url?await enc(url,newKey):'',notes:notes?await enc(notes,newKey):'',pwHistory:hist};
       }catch{return e;}
     }));
-    await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authBound:true,updatedAt:Date.now()});
-    try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; }
+    const authenticators=await Promise.all((fresh.authenticators||[]).map(async a=>{
+      try{
+        const [issuer,account,secret]=await Promise.all([dec(a.issuer,oldKey),dec(a.account,oldKey),dec(a.secret,oldKey)]);
+        return {...a,issuer:await enc(issuer,newKey),account:await enc(account,newKey),secret:await enc(secret,newKey)};
+      }catch{throw new Error('Could not re-encrypt an authenticator entry; password was not changed.');}
+    }));
+    await fsSet(U,{salt:toB64(newSalt),iter:KDF_NEW,verifyToken:newToken,entries,authenticators,authBound:true,updatedAt:Date.now()});
+    try{ await updatePassword(auth.currentUser,await deriveAuthPw(nw,U,2)); AUTH_VER=2; pickupMigrated=false; }
     catch(pe){ await fsSet(U,fresh); throw new Error('Could not update sign-in; nothing was changed. '+(pe.message||'')); }
-    KEY=newKey; closeCvp(); sync('synced');
+    KEY=newKey;if(window.VaultNative){try{window.VaultNative.saveCredential(U,nw);}catch(e){}} closeCvp(); sync('synced');
     toast('Vault password updated 🔐');
-  }catch(e){ sync('error'); toast('Error: '+e.message); }
+  }catch(e){ if(pickupMigrated){try{await migratePickupCiphertext(nw,cur);}catch(rollback){e=new Error(e.message+' Pickup log-key rollback also failed; keep this session open and contact support.');}} sync('error'); toast('Error: '+e.message); }
   finally{ busy('cvpBtn',false,'Update Password'); }
 };
 
@@ -1657,6 +1686,7 @@ window.delAcct=async()=>{
     catch{ return toast('Password is incorrect — deletion cancelled'); }
     await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(emailFor(U),await deriveAuthPw(pw,U,AUTH_VER)));
     if(unsub){unsub();unsub=null;} stopLock();
+    if(window.VaultNative){try{window.VaultNative.clearCredential();}catch(e){}}
     await deleteDoc(doc(db,'vaults',U));
     try{ await deleteUser(auth.currentUser); }catch{ try{ await signOut(auth); }catch{} }
     U=null;KEY=null;cached=[];
@@ -1700,6 +1730,47 @@ const NIR8Backend={
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, CL_ENC.encode(JSON.stringify(obj))));
     const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64e(out);
   }
+
+  async function pickupCipher(pass,salt,data,encrypt){
+    const raw=await crypto.subtle.importKey('raw',CL_ENC.encode(pass),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(salt),iterations:CL_ITER,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,encrypt?['encrypt']:['decrypt']);
+    if(encrypt){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,CL_ENC.encode(JSON.stringify(data))));
+      const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out);
+    }
+    const buf=b64d(data);
+    return JSON.parse(CL_DEC.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))));
+  }
+  async function migratePickupCiphertext(oldPassword,newPassword){
+    if(U!==VAULT_ID||!auth.currentUser)return false;
+    const marker=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));
+    if(!marker.exists()||marker.data().encryptionVersion!==1)return false;
+    const [logs,commands,status]=await Promise.all([
+      getDocs(collection(db,'calllogs')),getDocs(collection(db,'commands')),getDoc(doc(db,'status','phone'))
+    ]);
+    const statusExists=status.exists()&&status.data().salt&&status.data().data;
+    const total=logs.size+commands.size+(statusExists?1:0);
+    if(total>450)throw new Error('Pickup has more than 450 encrypted records. Please let its six-day cleanup finish before changing the Vault password.');
+    const newSalt=b64e(CL_ENC.encode('nir8-pickup-log-v1:'+U));
+    const batch=writeBatch(db);let writes=0;
+    for(const snap of [logs,commands]){
+      for(const d of snap.docs){
+        const v=d.data();if(!v.salt||!v.data)continue;
+        const plain=await pickupCipher(oldPassword,v.salt,v.data,false);
+        const encrypted=await pickupCipher(newPassword,newSalt,plain,true);
+        batch.update(d.ref,{salt:newSalt,data:encrypted});writes++;
+      }
+    }
+    if(statusExists){
+      const v=status.data(),plain=await pickupCipher(oldPassword,v.salt,v.data,false);
+      const encrypted=await pickupCipher(newPassword,newSalt,plain,true);
+      batch.update(status.ref,{salt:newSalt,data:encrypted});writes++;
+    }
+    if(writes)await batch.commit();
+    CL.pass=newPassword;CL.salt=newSalt;CL.logSalt=newSalt;CL.stSalt=newSalt;CL.keys.clear();
+    return true;
+  }
   function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
   // logs and status are applied separately so live snapshots and the manual refresh share the same code
   async function clApplyLogs(logs) {
@@ -1708,8 +1779,9 @@ const NIR8Backend={
     for (const d of logs) {
       try {
         const p = await clDec(d.salt, d.data); if (!salt) salt = d.salt;
-        if ((p.t || d.ts) < cut) { old.push(d.id); continue; }   // older than 6 days: removed below
-        rows.push({ t: p.t || d.ts, l: p.l }); if (prev.size && !prev.has(d.id)) fresh.push(String(p.l || ''));
+        if ((p.t || d.ts) < cut && d.pinned !== true) { old.push(d.id); continue; }
+        rows.push({ t: p.t || d.ts, l: p.l, id: d.id, pinned: d.pinned === true });
+        if (prev.size && !prev.has(d.id)) fresh.push(String(p.l || ''));
       } catch { bad++; }
     }
     if (logs.length && bad === logs.length) throw new Error('wrong-passphrase');
@@ -1757,9 +1829,18 @@ const NIR8Backend={
     const cards = []; let cur = null;
     for (const r of rows) {
       const line = String(r.l || '');
-      if (/^Incoming call from /.test(line)) { cur = { t: r.t, last: r.t, title: line.replace('Incoming call from ', ''), lines: [], call: true }; cards.push(cur); }
-      else if (cur && cur.call && r.t - cur.last < 10 * 60e3) { cur.lines.push(line.replace(/^\s*->\s*/, '').replace(/^\s*!\s*/, 'Warning: ')); cur.last = r.t; }
-      else { cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false }; cards.push(cur); }
+      if (/^Incoming call from /.test(line)) {
+        cur = { t: r.t, last: r.t, title: line.replace('Incoming call from ', ''), lines: [], call: true, ids: r.id ? [r.id] : [], pinned: !!r.pinned };
+        cards.push(cur);
+      }
+      else if (cur && cur.call && r.t - cur.last < 10 * 60e3) {
+        cur.lines.push(line.replace(/^\s*->\s*/, '').replace(/^\s*!\s*/, 'Warning: '));
+        cur.last = r.t; if (r.id) cur.ids.push(r.id); cur.pinned = cur.pinned || !!r.pinned;
+      }
+      else {
+        cur = { t: r.t, last: r.t, title: line.trim(), lines: [], call: false, ids: r.id ? [r.id] : [], pinned: !!r.pinned };
+        cards.push(cur);
+      }
     }
     return cards.reverse();
   }
@@ -1836,6 +1917,10 @@ const NIR8Backend={
       const top = h('div', { class: 'cl-top' }, h('b', {}, c.title), h('span', { class: 'sp' }), h('span', { class: 'muted small' }, clTime(c.t)));
       if (c.call) { const [label, cls] = clOutcome(c.lines.join(' ')); top.append(h('span', { class: 'cl-badge cl-' + cls }, label)); }
       if (num) top.append(h('button', { class: 'btn tiny', type: 'button', onclick: () => { const to = $('clTo'); to.value = num; $('clText').focus(); to.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 'Text'));
+      if (c.ids && c.ids.length) top.append(h('button', { class: 'btn tiny', type: 'button', onclick: async () => {
+        try { await NIR8Backend.callsPin(c.ids, !c.pinned); await clRefresh(true); toast(c.pinned ? 'Log unpinned.' : 'Log pinned.', 'ok'); }
+        catch (e) { toast('Could not update pin: ' + (e.message || e), 'bad'); }
+      } }, c.pinned ? '📌 Unpin' : 'Pin'));
       const card = h('div', { class: 'card cl-call' }, top);
       if (c.lines.length) card.append(h('ul', { class: 'cl-lines' }, c.lines.map((l) => h('li', {}, l))));
       box.append(card);
@@ -1956,8 +2041,91 @@ window.closeCalls=()=>{
   const body=document.querySelector('#vault .vbody');if(body)body.style.display='flex';
 };
 
+
+function base32Bytes(value){
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,buffer=0,out=[];
+ for(const ch of value.toUpperCase().replace(/[ =-]/g,'')){
+  if(ch==='=')break;const v=alphabet.indexOf(ch);if(v<0)throw new Error('Secret must be Base32 (A–Z and 2–7).');
+  buffer=(buffer<<5)|v;bits+=5;if(bits>=8){out.push((buffer>>(bits-8))&255);bits-=8;}
+ }
+ if(out.length<10)throw new Error('Secret key is too short.');
+ return new Uint8Array(out);
+}
+async function totpCode(secret){
+ const key=await crypto.subtle.importKey('raw',base32Bytes(secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+ const counter=Math.floor(Date.now()/30000),msg=new Uint8Array(8);let n=counter;
+ for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
+ const h=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg)),off=h[19]&15;
+ const bin=((h[off]&127)<<24)|((h[off+1]&255)<<16)|((h[off+2]&255)<<8)|(h[off+3]&255);
+ return String(bin%1000000).padStart(6,'0');
+}
+window.openAuthenticator=()=>{
+ if(!U||!KEY)return toast('Unlock your Vault first.');
+ $('totpModal').style.display='flex';renderAuthenticatorRows();
+ if(totpTimer)clearInterval(totpTimer);totpTimer=setInterval(renderAuthenticatorRows,1000);
+};
+window.closeAuthenticator=()=>{
+ $('totpModal').style.display='none';if(totpTimer){clearInterval(totpTimer);totpTimer=null;}
+};
+async function renderAuthenticatorRows(){
+ const root=$('totpRows');if(!root||!U||!KEY)return;root.textContent='';
+ if(!authenticatorItems.length){root.textContent='No authenticator accounts added yet.';return;}
+ for(const item of authenticatorItems){
+  try{
+   const vals=await Promise.all([dec(item.issuer,KEY),dec(item.account,KEY),dec(item.secret,KEY)]);
+   const code=await totpCode(vals[2]),remaining=30-Math.floor((Date.now()/1000)%30);
+   const row=document.createElement('div');row.style.cssText='padding:12px;border:1px solid var(--b);border-radius:12px;background:var(--card)';
+   const title=document.createElement('div');title.style.cssText='font-size:12px;color:var(--sub)';title.textContent=vals[0]+' · '+vals[1];
+   const digits=document.createElement('div');digits.style.cssText='font:700 28px var(--mono);letter-spacing:.18em;color:var(--accent);margin:5px 0';digits.textContent=code;
+   const foot=document.createElement('div');foot.style.cssText='display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)';
+   const time=document.createElement('span');time.textContent='Refresh in '+remaining+'s';
+   const copy=document.createElement('button');copy.className='tbtn';copy.textContent='Copy';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>toast('Code copied.')).catch(()=>toast('Copy unavailable.'));
+   const remove=document.createElement('button');remove.className='tbtn';remove.textContent='Delete';remove.onclick=()=>removeAuthenticator(item.id);
+   foot.append(time,copy,remove);row.append(title,digits,foot);root.append(row);
+  }catch(e){const row=document.createElement('div');row.textContent='An authenticator entry could not be decrypted.';root.append(row);}
+ }
+}
+window.addAuthenticator=async()=>{
+ const issuer=$('totpIssuer').value.trim(),account=$('totpAccount').value.trim(),secret=$('totpSecret').value.trim().replace(/\s/g,'').toUpperCase();
+ if(!issuer||!account||!secret)return toast('Complete all authenticator fields.');
+ try{
+  base32Bytes(secret);const fresh=await fsGet(U),items=fresh.authenticators||[];
+  const record={id:crypto.randomUUID(),issuer:await enc(issuer,KEY),account:await enc(account,KEY),secret:await enc(secret,KEY),createdAt:Date.now()};
+  await fsSet(U,{...fresh,authenticators:[...items,record],updatedAt:Date.now()});
+  authenticatorItems=[...items,record];$('totpIssuer').value='';$('totpAccount').value='';$('totpSecret').value='';
+  renderAuthenticatorRows();toast('Authenticator added securely.');
+ }catch(e){toast('Could not save authenticator: '+e.message);}
+};
+window.removeAuthenticator=async(id)=>{
+ if(!confirm('Delete this authenticator entry?'))return;
+ try{const fresh=await fsGet(U),items=(fresh.authenticators||[]).filter(x=>x.id!==id);
+ await fsSet(U,{...fresh,authenticators:items,updatedAt:Date.now()});authenticatorItems=items;renderAuthenticatorRows();}
+ catch(e){toast('Could not delete authenticator: '+e.message);}
+};
+
+
+window.biometricLogin=()=>{
+ try{
+  if(!window.VaultNative||!window.VaultNative.hasCredential())return toast('Enable fingerprint unlock after signing in once.');
+  window.VaultNative.biometricUnlock();
+ }catch(e){toast('Fingerprint unlock is unavailable on this device.');}
+};
+window.__vaultBiometricUnlock=(raw)=>{
+ try{
+  const v=JSON.parse(raw);$('lUser').value=v.user;$('lPass').value=v.password;
+  window.__vaultBiometricMode=true;login();
+ }catch(e){toast('Could not unlock with fingerprint.');}
+};
+window.__vaultBiometricError=()=>{try{if(!window.VaultNative||!window.VaultNative.hasCredential())$('bioBtn').style.display='none';}catch{}toast('Fingerprint was not verified. Use your Vault password.');};
+window.__vaultCredentialSaved=(ok)=>{if(ok){$('bioBtn').style.display='block';toast('Fingerprint unlock enabled on this device.');}else{try{if(!window.VaultNative||!window.VaultNative.hasCredential())$('bioBtn').style.display='none';}catch{}}};
+
+window.disableBiometric=()=>{
+ try{if(window.VaultNative)window.VaultNative.clearCredential();$('bioBtn').style.display='none';toast('Fingerprint unlock disabled on this device.');}
+ catch(e){toast('Could not disable fingerprint unlock.');}
+};
 // ── BOOT ─────────────────────────────────────────────────
 go('userLoginScreen');
+try{if(window.VaultNative&&window.VaultNative.hasCredential())$('bioBtn').style.display='block';}catch{}
 </script>
 </body>
 </html>
