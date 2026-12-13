@@ -27,6 +27,6 @@ The API key is a client identifier, not a server secret; restrict it by Android 
 App records belong in subcollections beneath each app document. Access must be restricted to the authenticated UID. Review and test `firestore.rules` before deploying.
 
 ## Status and security boundaries
-This is an initial foundation, not a completed three-app migration. MedTime, Pickup and Roadwave still need app-side Firebase Auth and data migration code for medicines/sessions, settings, histories, pinned logs and friends sharing. Six-day expiry must be enforced by app/backend logic, preserving pinned records.
+This is an initial foundation, not a completed three-app migration. MedTime, Pickup and Roadwave still need app-side Firebase Auth and data migration code for medicines/sessions, settings, histories and friends sharing. Log/history records expire after six days; medicine definitions and schedules do not.
 
 The authenticator currently generates RFC 6238 TOTP codes for manually entered Base32 secrets. It does not yet enforce TOTP as a second factor for Firebase sign-in. BiometricPrompt gates the app, but the TOTP encryption key is not yet biometric-bound. Do not treat this version as production-ready MFA.
