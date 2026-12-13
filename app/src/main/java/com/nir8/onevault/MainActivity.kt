@@ -179,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this)
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 28, 24, 28); setBackgroundColor(0xFFF5F7FA.toInt()) }
         scroll.addView(root); setContentView(scroll)
+        root.addView(ImageView(this).apply { setImageResource(R.drawable.onevault_logo); layoutParams = LinearLayout.LayoutParams(112, 112).apply { bottomMargin = 16 }; scaleType = ImageView.ScaleType.FIT_CENTER })
         root.addView(TextView(this).apply { text = title; textSize = 28f; setTextColor(0xFF17365B.toInt()) })
         root.addView(TextView(this).apply { text = subtitle; textSize = 14f; setPadding(0, 8, 0, 20) })
     }
