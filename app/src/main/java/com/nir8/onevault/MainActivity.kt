@@ -59,6 +59,10 @@ class MainActivity : AppCompatActivity() {
         private val alias = "onevault_biometric_key_v1"
         @JavascriptInterface fun hasCredential(): Boolean =
             prefs.contains("user") && prefs.contains("cipher") && prefs.contains("iv")
+        @JavascriptInterface fun clearCredential() {
+            prefs.edit().clear().apply()
+            try { KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) } } catch (_: Exception) { }
+        }
         @JavascriptInterface fun saveCredential(user: String, password: String) {
             runOnUiThread {
                 try {
