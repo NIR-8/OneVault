@@ -43,3 +43,26 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneVault-debug-apk
+          path: dist
+      - name: Publish OneVault APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: onevault-${{ github.run_number }}
+          name: OneVault Android APK ${{ github.run_number }} (debug-signed)
+          body: |
+            Automated OneVault Android build from commit ${{ github.sha }}.
+            This APK is debug-signed and is not a production-signed release.
+          prerelease: true
+          make_latest: false
+          files: dist/app-debug.apk
