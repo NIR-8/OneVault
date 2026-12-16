@@ -6,10 +6,20 @@ val apiKey = providers.gradleProperty("FIREBASE_API_KEY").orElse("").get()
 val appId = providers.gradleProperty("FIREBASE_APP_ID").orElse("").get()
 val projectId = providers.gradleProperty("FIREBASE_PROJECT_ID").orElse("onekey-5067d").get()
 val bucket = providers.gradleProperty("FIREBASE_STORAGE_BUCKET").orElse("onekey-5067d.firebasestorage.app").get()
+val buildNumber = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1).coerceAtLeast(1)
+
 android {
     namespace = "com.nir8.onevault"
     compileSdk = 35
-    defaultConfig { applicationId = "com.nir8.onevault"; minSdk = 23; targetSdk = 35; versionCode = 1; versionName = "1.0.0" }
+    defaultConfig {
+        applicationId = "com.nir8.onevault"
+        minSdk = 23
+        targetSdk = 35
+        // Each GitHub release must have a strictly increasing Android versionCode
+        // so Android recognises it as an update rather than the same/older build.
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
+    }
     buildFeatures { buildConfig = true }
     buildTypes {
         debug {
