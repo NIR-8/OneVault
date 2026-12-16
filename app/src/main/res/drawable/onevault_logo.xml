@@ -1,1 +1,21 @@
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/onevault_art" android:gravity="fill" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#C8FB4A"
+        android:pathData="M54,8 L94,23 L90,62 C84,88 54,101 54,101 C24,88 18,62 14,23 Z"/>
+    <path
+        android:fillColor="#157347"
+        android:pathData="M54,17 L84,29 L81,60 C76,80 54,91 54,91 C32,80 27,60 27,29 Z"/>
+    <path
+        android:fillColor="#E8E8F2"
+        android:pathData="M42,51 L42,47 C42,40.4 47.4,35 54,35 C60.6,35 66,40.4 66,47 L66,51 L61,51 L61,47 C61,43.1 57.9,40 54,40 C50.1,40 47,43.1 47,47 L47,51 Z"/>
+    <path
+        android:fillColor="#E8E8F2"
+        android:pathData="M39,50 L69,50 L69,77 L39,77 Z"/>
+    <path
+        android:fillColor="#157347"
+        android:pathData="M54,58 C51.2,58 49,60.2 49,63 C49,64.7 49.9,66.2 51.3,67 L50,73 L58,73 L56.7,67 C58.1,66.2 59,64.7 59,63 C59,60.2 56.8,58 54,58 Z"/>
+</vector>
