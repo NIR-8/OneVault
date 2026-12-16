@@ -35,6 +35,7 @@ android {
     buildTypes {
         debug {
             if (stableStorePath.isNotBlank()) signingConfig = signingConfigs.getByName("stable")
+            buildConfigField("boolean", "STABLE_SIGNING", stableStorePath.isNotBlank().toString())
             buildConfigField("String", "FIREBASE_API_KEY", "\"$apiKey\"")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$appId\"")
             buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$projectId\"")
@@ -43,6 +44,7 @@ android {
         release {
             if (stableStorePath.isNotBlank()) signingConfig = signingConfigs.getByName("stable")
             isMinifyEnabled = false
+            buildConfigField("boolean", "STABLE_SIGNING", stableStorePath.isNotBlank().toString())
             buildConfigField("String", "FIREBASE_API_KEY", "\"$apiKey\"")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$appId\"")
             buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$projectId\"")
