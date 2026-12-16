@@ -7,6 +7,7 @@ val appId = providers.gradleProperty("FIREBASE_APP_ID").orElse("").get()
 val projectId = providers.gradleProperty("FIREBASE_PROJECT_ID").orElse("onekey-5067d").get()
 val bucket = providers.gradleProperty("FIREBASE_STORAGE_BUCKET").orElse("onekey-5067d.firebasestorage.app").get()
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1).coerceAtLeast(1)
+val stableStorePath = System.getenv("ONEVAULT_KEYSTORE_PATH").orEmpty()
 
 android {
     namespace = "com.nir8.onevault"
@@ -21,15 +22,29 @@ android {
         versionName = "1.0.$buildNumber"
     }
     buildFeatures { buildConfig = true }
+    signingConfigs {
+        if (stableStorePath.isNotBlank()) {
+            create("stable") {
+                storeFile = file(stableStorePath)
+                storePassword = System.getenv("ONEVAULT_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ONEVAULT_KEY_ALIAS")
+                keyPassword = System.getenv("ONEVAULT_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug {
+            if (stableStorePath.isNotBlank()) signingConfig = signingConfigs.getByName("stable")
+            buildConfigField("boolean", "STABLE_SIGNING", stableStorePath.isNotBlank().toString())
             buildConfigField("String", "FIREBASE_API_KEY", "\"$apiKey\"")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$appId\"")
             buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$projectId\"")
             buildConfigField("String", "FIREBASE_STORAGE_BUCKET", "\"$bucket\"")
         }
         release {
+            if (stableStorePath.isNotBlank()) signingConfig = signingConfigs.getByName("stable")
             isMinifyEnabled = false
+            buildConfigField("boolean", "STABLE_SIGNING", stableStorePath.isNotBlank().toString())
             buildConfigField("String", "FIREBASE_API_KEY", "\"$apiKey\"")
             buildConfigField("String", "FIREBASE_APP_ID", "\"$appId\"")
             buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$projectId\"")

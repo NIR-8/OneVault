@@ -1,6 +1,7 @@
 package com.nir8.onevault
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
@@ -30,6 +31,76 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
 
     @SuppressLint("SetJavaScriptEnabled")
+    override fun onResume() {
+        super.onResume()
+        if (BuildConfig.STABLE_SIGNING) autoCheckForUpdates()
+    }
+
+    /** Only enable automatic APK update prompts when this installation uses the stable signing key. */
+    private fun autoCheckForUpdates() {
+        val prefs = getSharedPreferences("onevault_updates", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("last_checked", 0L) < 12 * 60 * 60 * 1000L) return
+        prefs.edit().putLong("last_checked", now).apply()
+        Thread {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                connection = (java.net.URL("https://api.github.com/repos/NIR-8/OneVault/releases?per_page=10")
+                    .openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    useCaches = false
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "OneVault-Android")
+                }
+                if (connection.responseCode !in 200..299) return@Thread
+                val releases = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+                var availableName = ""
+                var downloadUrl = ""
+                var availableCode = 0L
+                for (i in 0 until releases.length()) {
+                    val release = releases.optJSONObject(i) ?: continue
+                    val number = release.optString("tag_name").substringAfterLast('-').toIntOrNull() ?: continue
+                    val assets = release.optJSONArray("assets") ?: continue
+                    for (j in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(j) ?: continue
+                        if (!asset.optString("name").endsWith(".apk")) continue
+                        val candidate = asset.optString("browser_download_url")
+                        val uri = android.net.Uri.parse(candidate)
+                        if (uri.scheme == "https" && uri.host == "github.com") {
+                            availableName = release.optString("name", "OneVault $number")
+                            downloadUrl = candidate
+                            availableCode = number.toLong()
+                        }
+                        break
+                    }
+                    if (downloadUrl.isNotBlank()) break
+                }
+                if (downloadUrl.isBlank()) return@Thread
+                val info = packageManager.getPackageInfo(packageName, 0)
+                val installedCode = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                if (availableCode <= installedCode) return@Thread
+                val installedName = info.versionName ?: "unknown"
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("OneVault update available")
+                            .setMessage("$availableName is available. Installed version: $installedName.")
+                            .setNegativeButton("Later", null)
+                            .setPositiveButton("Download APK") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(downloadUrl)))
+                            }
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+                // Update checks must not interfere with Vault login or biometric unlock.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Keep Android system bars visible and keep WebView content inside their safe area.
