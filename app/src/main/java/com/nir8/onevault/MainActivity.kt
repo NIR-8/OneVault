@@ -63,7 +63,16 @@ class MainActivity : AppCompatActivity() {
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
         }
-        setContentView(webView)
+        val appInfo = packageManager.getPackageInfo(packageName, 0)
+        val frame = android.widget.FrameLayout(this)
+        frame.addView(webView, android.widget.FrameLayout.LayoutParams(-1, -1))
+        val versionLabel = android.widget.TextView(this).apply {
+            text = "OneVault ${appInfo.versionName}  •  Released 16 Dec 2026"
+            textSize = 10f; setTextColor(android.graphics.Color.LTGRAY); gravity = android.view.Gravity.CENTER
+            setPadding(10, 5, 10, 5); alpha = 0.78f; isClickable = false
+        }
+        frame.addView(versionLabel, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = 6 })
+        setContentView(frame)
         ViewCompat.requestApplyInsets(webView)
         val html = assets.open("vault.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
             .replace("__FIREBASE_API_KEY__", BuildConfig.FIREBASE_API_KEY)
