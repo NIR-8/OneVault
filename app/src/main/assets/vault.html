@@ -21,12 +21,12 @@
   --sub:#9898b0;
   --muted:#5a5a72;
   --dim:#20203a;
-  --accent:#22d3ee;
-  --adim:rgba(34,211,238,0.10);
-  --aglow:rgba(34,211,238,0.28);
+  --accent:#c8fb4a;
+  --adim:rgba(200,251,74,0.10);
+  --aglow:rgba(200,251,74,0.28);
   --danger:#ff4d6a;
   --warn:#ffd32a;
-  --safe:#7aad30;
+  --safe:#157347;
   --blur:saturate(180%) blur(22px);
   --mono:'DM Mono',monospace;
   --sans:'Syne',sans-serif;
@@ -46,12 +46,12 @@
   --sub:#55556b;
   --muted:#8a8aa0;
   --dim:#e4e4ee;
-  --accent:#087f94;
-  --adim:rgba(8,127,148,0.10);
-  --aglow:rgba(8,127,148,0.30);
+  --accent:#157347;
+  --adim:rgba(21,115,71,0.10);
+  --aglow:rgba(21,115,71,0.30);
   --danger:#d6304a;
   --warn:#b8860b;
-  --safe:#4c7a1a;
+  --safe:#157347;
 }
 :root[data-theme="light"] #bg{
   background:
@@ -74,11 +74,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
 /* ══ AMBIENT BACKGROUND ══ */
 #bg{position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(ellipse 80% 60% at 8% 12%, rgba(34,211,238,0.07) 0%,transparent 58%),
+    radial-gradient(ellipse 80% 60% at 8% 12%, rgba(200,251,74,0.07) 0%,transparent 58%),
     radial-gradient(ellipse 65% 55% at 92% 88%, rgba(110,80,255,0.07) 0%,transparent 58%),
     radial-gradient(ellipse 50% 70% at 50% 50%, rgba(255,77,106,0.03) 0%,transparent 65%),
-    linear-gradient(rgba(34,211,238,0.016) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(34,211,238,0.016) 1px,transparent 1px);
+    linear-gradient(rgba(200,251,74,0.016) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(200,251,74,0.016) 1px,transparent 1px);
   background-size:auto,auto,auto,44px 44px,44px 44px;
 }
 
@@ -103,33 +103,33 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
   display:flex;align-items:center;justify-content:center;
   padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(ellipse 70% 55% at 12% 8%,rgba(34,211,238,.16),transparent 68%),
+    radial-gradient(ellipse 70% 55% at 12% 8%,rgba(200,251,74,.16),transparent 68%),
     radial-gradient(ellipse 58% 62% at 92% 88%,rgba(36,99,235,.18),transparent 70%);
 }
 .auth-card{
   width:100%;max-width:460px;
   background:linear-gradient(155deg,rgba(10,31,67,.88),rgba(5,18,43,.94));
-  border:1px solid rgba(34,211,238,.24);
+  border:1px solid rgba(200,251,74,.24);
   border-radius:28px;padding:clamp(28px,5vw,44px);
   backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
-  box-shadow:0 32px 90px rgba(0,0,0,.48),0 0 55px rgba(34,211,238,.08),inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow:0 32px 90px rgba(0,0,0,.48),0 0 55px rgba(200,251,74,.08),inset 0 1px 0 rgba(255,255,255,.08);
   animation:pop .28s ease;
 }
 .brand-mark{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;margin:0 0 20px;
-  background:linear-gradient(145deg,#0b4b91,#061f50);border:1px solid rgba(34,211,238,.42);
-  box-shadow:0 12px 32px rgba(0,0,0,.3),0 0 28px rgba(34,211,238,.16);overflow:hidden}
+  background:linear-gradient(145deg,#157347,#07070f);border:1px solid rgba(200,251,74,.42);
+  box-shadow:0 12px 32px rgba(0,0,0,.3),0 0 28px rgba(200,251,74,.16);overflow:hidden}
 .brand-mark svg{width:100%;height:100%}
-.auth-card .logo{color:#67e8f9;margin-bottom:7px;font-size:12px;letter-spacing:.28em}
-.auth-card .brand-tagline{margin:0 0 32px;color:#9db9d8;font-size:11px;letter-spacing:.04em}
+.auth-card .logo{color:#c8fb4a;margin-bottom:7px;font-size:12px;letter-spacing:.28em}
+.auth-card .brand-tagline{margin:0 0 32px;color:#9898b0;font-size:11px;letter-spacing:.04em}
 .auth-card .stitle{font-size:clamp(30px,6vw,36px);letter-spacing:-.035em}
 .auth-card .ssub{font-size:12px;color:#9db0ca;line-height:1.7}
-.auth-card .field label{color:#9db9d8}
+.auth-card .field label{color:#9898b0}
 .auth-card input[type=text],.auth-card input[type=password]{background:rgba(255,255,255,.055);border:1px solid rgba(153,190,225,.2);border-radius:11px;padding:14px 42px 14px 14px;font-size:14px}
-.auth-card input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.12);background:rgba(34,211,238,.04)}
+.auth-card input:focus{border-color:#c8fb4a;box-shadow:0 0 0 3px rgba(200,251,74,.12);background:rgba(200,251,74,.04)}
 .auth-card .btn{border-radius:11px;min-height:48px}
-.auth-card .btn-p{background:linear-gradient(100deg,#12c9d5,#1689e5);color:#041a37;box-shadow:0 8px 24px rgba(18,201,213,.18)}
+.auth-card .btn-p{background:linear-gradient(100deg,#c8fb4a,#157347);color:#07070f;box-shadow:0 8px 24px rgba(200,251,74,.18)}
 .auth-card .btn-g{background:rgba(255,255,255,.045);border:1px solid rgba(153,190,225,.2);color:#c5d7ed}
-.auth-card .btn-g:hover{border-color:rgba(34,211,238,.55);color:#fff}
+.auth-card .btn-g:hover{border-color:rgba(200,251,74,.55);color:#fff}
 @media(max-width:480px){.auth-wrap{padding-left:22px;padding-right:22px}.auth-card{padding:30px 24px;border-radius:24px}.brand-mark{width:68px;height:68px}}
 .screen{display:none}
 .screen.active{display:block;animation:fadeUp .22s ease}
@@ -150,9 +150,9 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
 
 /* ══ FORM ELEMENTS ══ */
 .notice{
-  background:var(--adim);border:1px solid rgba(34,211,238,.14);
+  background:var(--adim);border:1px solid rgba(200,251,74,.14);
   border-radius:var(--rs);padding:12px 14px;font-size:11px;
-  color:rgba(34,211,238,.85);line-height:1.7;margin-bottom:20px;
+  color:rgba(200,251,74,.85);line-height:1.7;margin-bottom:20px;
 }
 .notice.danger{background:rgba(255,77,106,.07);border-color:rgba(255,77,106,.22);color:rgba(255,100,120,.9)}
 
@@ -166,7 +166,7 @@ input[type=text],input[type=password],input[type=url]{
   font-family:var(--mono);font-size:13px;color:var(--text);
   outline:none;transition:border-color .18s,box-shadow .18s,background .18s;
 }
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--adim);background:rgba(34,211,238,.02)}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--adim);background:rgba(200,251,74,.02)}
 input::placeholder{color:var(--dim)}
 textarea.ta{
   width:100%;background:rgba(255,255,255,.04);border:1px solid var(--b);
@@ -288,7 +288,7 @@ select.sel option{background:#0e0e1c}
 .ctab:hover{background:rgba(255,255,255,.06);color:var(--text)}
 .ctab.on{background:var(--adim);color:var(--accent)}
 .cbadge{margin-left:auto;font-size:9.5px;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:10px;color:var(--muted);min-width:18px;text-align:center}
-.ctab.on .cbadge{background:rgba(34,211,238,.12);color:var(--accent)}
+.ctab.on .cbadge{background:rgba(200,251,74,.12);color:var(--accent)}
 .sb-stats{margin-top:auto;padding-top:12px;border-top:1px solid var(--b);display:flex;flex-direction:column;gap:6px}
 .strow{display:flex;justify-content:space-between;align-items:center;font-size:10.5px}
 .stl{color:var(--muted)}.stv{color:var(--text)}.stv.d{color:var(--danger)}.stv.w{color:var(--warn)}
@@ -338,7 +338,7 @@ select.sel option{background:#0e0e1c}
 /* icon */
 .eico{
   width:36px;height:36px;border-radius:9px;flex-shrink:0;
-  background:var(--adim);border:1px solid rgba(34,211,238,.14);
+  background:var(--adim);border:1px solid rgba(200,251,74,.14);
   display:flex;align-items:center;justify-content:center;
   font-family:var(--sans);font-weight:800;font-size:14px;color:var(--accent);
   text-transform:uppercase;
@@ -423,7 +423,7 @@ select.sel option{background:#0e0e1c}
   background:var(--adim);
   color:var(--accent);
   transform:rotate(90deg) scale(1.05);
-  box-shadow:inset 0 0 0 1px var(--aglow),0 4px 16px rgba(34,211,238,.14);
+  box-shadow:inset 0 0 0 1px var(--aglow),0 4px 16px rgba(200,251,74,.14);
 }
 .eacts .edots.open:hover{ transform:rotate(90deg) scale(1.14); }
 .eacts .edots.open:active{ transform:rotate(90deg) scale(.84); transition-duration:.12s; }
@@ -572,7 +572,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- REGISTER -->
     <div id="regScreen" class="screen">
-      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72f4e8"/><stop offset="1" stop-color="#08a8e9"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0753a4" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c8fb4a"/><stop offset="1" stop-color="#157347"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0b301e" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
       <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Create your<br>master vault.</div>
       <p class="ssub">One password encrypts everything. Synced across every device.</p>
@@ -599,7 +599,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- EXISTING USER LOGIN -->
     <div id="userLoginScreen" class="screen active">
-      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72f4e8"/><stop offset="1" stop-color="#08a8e9"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0753a4" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c8fb4a"/><stop offset="1" stop-color="#157347"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0b301e" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
       <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Welcome<br>back.</div>
       <p class="ssub">Sign in with your existing Vault username and master password.</p>
@@ -923,7 +923,7 @@ window.strength = (inp,id) => {
   if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
   const f=$(id); if(!f)return;
   f.style.width =['20%','40%','60%','80%','100%'][s-1]||'0%';
-  f.style.background=['#ff4d6a','#ff9f43','#ffd32a','#a3cb38','#22d3ee'][s-1]||'transparent';
+  f.style.background=['#ff4d6a','#ff9f43','#ffd32a','#a3cb38','#c8fb4a'][s-1]||'transparent';
 };
 function busy(id,on,lbl){const b=$(id);if(!b)return;b.disabled=on;b.innerHTML=on?`<span class="spin"></span>${lbl}`:lbl;}
 
