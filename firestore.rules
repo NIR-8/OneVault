@@ -32,26 +32,46 @@ service cloud.firestore {
       );
     }
 
-    // Shared account namespace for app-owned data.
-    match /users/{uid}/{document=**} {
+    // Calculator configuration shared with NIR8: public reads, admin-only writes.
+    match /config/app {
+      allow read: if true;
+      allow write: if isVaultAdmin();
+    }
+    match /config/{other} {
+      allow read, write: if isVaultAdmin();
+    }
+
+    // OneVault profile is owner-only. Do not grant a recursive /users wildcard.
+    match /users/{uid}/profile/main {
       allow read, write: if owns(uid);
     }
 
-    // Compatibility for existing OneVault accounts while their data is
-    // migrated from username-keyed documents to users/{uid}/vault/main.
-    // A signed-in account can access only its own username-derived document.
+    // Current MedTime sync paths remain explicitly UID-scoped and payload-limited.
+    match /users/{userId}/apps/medtime/{collection}/{documentId} {
+      function ownsMedTimeAccount() {
+        return signedIn() && request.auth.uid == userId;
+      }
+      function allowedMedTimeCollection() {
+        return collection in ['medicines', 'history', 'settings', 'photos'];
+      }
+      allow read, delete: if ownsMedTimeAccount() && allowedMedTimeCollection();
+      allow create, update: if ownsMedTimeAccount()
+        && allowedMedTimeCollection()
+        && request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.keys().hasAll(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 700000;
+    }
+
+    // Legacy Vault documents remain available to their existing username account.
     match /vaults/{username} {
       allow read, write: if ownsLegacyVault(username);
     }
 
-    // Legacy PICKUP phone account may append encrypted call logs.
-    // Only the administrator Vault account may read or delete those logs.
+    // Encrypted CallPilot logs: phone may append/read its own service data; admins manage.
     match /calllogs/{logId} {
       allow create: if isPhoneAccount() || isVaultAdmin();
-      // The phone may inspect encrypted metadata to expire old records; only
-      // the administrator can decrypt and manage the contents in the Vault UI.
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
-      // Admin may update encrypted log payloads only (no pin metadata).
       allow update: if isVaultAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
@@ -59,15 +79,12 @@ service cloud.firestore {
         && request.resource.data.data is string;
     }
 
-    // Device status is written by the phone account and viewed by the admin.
     match /status/phone {
       allow create, update: if isPhoneAccount() || isVaultAdmin();
       allow read: if isVaultAdmin();
       allow delete: if false;
     }
 
-    // Commands are created by the administrator and consumed/deleted by
-    // the authenticated PICKUP phone account.
     match /commands/{commandId} {
       allow create: if isVaultAdmin();
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
