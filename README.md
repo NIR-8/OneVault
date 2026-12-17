@@ -12,6 +12,12 @@ A shared identity and authenticator for the NIR8 app ecosystem.
 - TOTP secrets are encrypted locally with Android Keystore AES-GCM.
 - BiometricPrompt requests strong biometrics or device credential.
 
+## Android signing and update status
+
+The current GitHub Actions APKs are debug-signed because a stable OneVault release keystore is not configured. The inspected build 75 and build 78 APKs have different signing certificates, so they are not interchangeable in-place updates. The app deliberately checks for automatic updates only when built with stable signing enabled.
+
+Do not treat the current debug APK releases as a stable update channel. Do not uninstall or clear app data as a workaround: locally encrypted authenticator material must be preserved. A stable signing and migration plan must be tested before publishing a replacement APK.
+
 ## Firebase setup
 Create a Firebase Android app with package `com.nir8.onevault`. Add GitHub Actions repository secrets:
 - `FIREBASE_API_KEY`
