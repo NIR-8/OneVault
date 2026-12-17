@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         val frame = android.widget.FrameLayout(this)
         frame.addView(webView, android.widget.FrameLayout.LayoutParams(-1, -1))
         val versionLabel = android.widget.TextView(this).apply {
-            text = "OneVault ${appInfo.versionName}  •  Released 16 Dec 2026"
+            text = "OneVault ${appInfo.versionName}  •  Released ${BuildConfig.RELEASE_DATE}"
             textSize = 10f; setTextColor(android.graphics.Color.LTGRAY); gravity = android.view.Gravity.CENTER
             setPadding(10, 5, 10, 5); alpha = 0.78f; isClickable = false
         }
