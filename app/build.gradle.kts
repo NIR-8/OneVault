@@ -1,7 +1,13 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val releaseDate = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
 val apiKey = providers.gradleProperty("FIREBASE_API_KEY").orElse("").get()
 val appId = providers.gradleProperty("FIREBASE_APP_ID").orElse("").get()
 val projectId = providers.gradleProperty("FIREBASE_PROJECT_ID").orElse("onekey-5067d").get()
@@ -10,9 +16,11 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1).coerc
 val stableStorePath = System.getenv("ONEVAULT_KEYSTORE_PATH").orEmpty()
 
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.nir8.onevault"
     compileSdk = 35
     defaultConfig {
+        buildConfigField("String", "RELEASE_DATE", "\"$releaseDate\"")
         applicationId = "com.nir8.onevault"
         minSdk = 23
         targetSdk = 35
