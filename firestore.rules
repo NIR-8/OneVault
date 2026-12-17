@@ -5,8 +5,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function owns(uid) {
-      return signedIn() && request.auth.uid == uid;
+    function isAdmin() {
+      return signedIn() && request.auth.uid in [
+        'OZsXflHHvVSf3GPFjWaCkBinehG2',
+        'EsTjJPQyArUUKEeWURDTGNhJ1V23'
+      ];
     }
 
     function isPhoneAccount() {
@@ -14,15 +17,7 @@ service cloud.firestore {
         && request.auth.token.email == 'phone@calls.nir8.invalid';
     }
 
-    function isVaultAdmin() {
-      return signedIn()
-        && request.auth.uid in [
-          'OZsXflHHvVSf3GPFjWaCkBinehG2',
-          'EsTjJPQyArUUKEeWURDTGNhJ1V23'
-        ];
-    }
-
-    function ownsLegacyVault(username) {
+    function ownsVault(username) {
       return signedIn() && (
         request.auth.token.email == username + '@vault.nir8.invalid'
         || (
@@ -32,52 +27,77 @@ service cloud.firestore {
       );
     }
 
-    // Shared account namespace for app-owned data.
+    // NIR8 calculator: public read is intentional; writes remain admin-only.
+    match /config/app {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Calculator history, signing keys, and other config documents.
+    match /config/{other} {
+      allow read, write: if isAdmin();
+    }
+
+    // Shared OneVault/app namespace. Each signed-in user can access only
+    // documents beneath their own Firebase Auth UID.
     match /users/{uid}/{document=**} {
-      allow read, write: if owns(uid);
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
-    // Compatibility for existing OneVault accounts while their data is
-    // migrated from username-keyed documents to users/{uid}/vault/main.
-    // A signed-in account can access only its own username-derived document.
+    // MedTime's intended collections remain explicitly UID-scoped.
+    // The parent /users rule above also grants that same owner access.
+    match /users/{userId}/apps/medtime/{collection}/{documentId} {
+      function ownsMedTimeAccount() {
+        return signedIn() && request.auth.uid == userId;
+      }
+      function allowedMedTimeCollection() {
+        return collection in ['medicines', 'history', 'settings', 'photos'];
+      }
+      allow read, delete: if ownsMedTimeAccount() && allowedMedTimeCollection();
+      allow create, update: if ownsMedTimeAccount()
+        && allowedMedTimeCollection()
+        && request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.keys().hasAll(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 700000;
+    }
+
+    // Legacy Vault documents: preserve username-based accounts and the
+    // administrator Gmail mapping for username 232615.
     match /vaults/{username} {
-      allow read, write: if ownsLegacyVault(username);
+      allow read, write: if ownsVault(username)
+        || (username == '232615' && isAdmin());
     }
 
-    // Legacy PICKUP phone account may append encrypted call logs.
-    // Only the administrator Vault account may read or delete those logs.
+    // PICKUP encrypted call logs. Phone may append/inspect; admins manage.
     match /calllogs/{logId} {
-      allow create: if isPhoneAccount() || isVaultAdmin();
-      // The phone may inspect encrypted metadata to expire old records; only
-      // the administrator can decrypt and manage the contents in the Vault UI.
-      allow read, delete: if isPhoneAccount() || isVaultAdmin();
-      // Admin may update encrypted log payloads only (no pin metadata).
-      allow update: if isVaultAdmin()
+      allow create: if isPhoneAccount() || isAdmin();
+      allow read, delete: if isPhoneAccount() || isAdmin();
+      allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
         && request.resource.data.salt is string
         && request.resource.data.data is string;
     }
 
-    // Device status is written by the phone account and viewed by the admin.
+    // Phone status: phone heartbeat plus administrator maintenance access.
     match /status/phone {
-      allow create, update: if isPhoneAccount() || isVaultAdmin();
-      allow read: if isVaultAdmin();
+      allow create, update: if isPhoneAccount() || isAdmin();
+      allow read: if isAdmin();
       allow delete: if false;
     }
 
-    // Commands are created by the administrator and consumed/deleted by
-    // the authenticated PICKUP phone account.
+    // Website commands are created/managed by admins and consumed by PICKUP.
     match /commands/{commandId} {
-      allow create: if isVaultAdmin();
-      allow read, delete: if isPhoneAccount() || isVaultAdmin();
-      allow update: if isVaultAdmin()
+      allow create: if isAdmin();
+      allow read, delete: if isPhoneAccount() || isAdmin();
+      allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
         && request.resource.data.salt is string
         && request.resource.data.data is string;
     }
 
-    // No public access or implicit access to any other collection.
+    // Deny every path not explicitly covered above.
     match /{document=**} {
       allow read, write: if false;
     }
