@@ -10,9 +10,11 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1).coerc
 val stableStorePath = System.getenv("ONEVAULT_KEYSTORE_PATH").orEmpty()
 
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.nir8.onevault"
     compileSdk = 35
     defaultConfig {
+        buildConfigField("String", "RELEASE_DATE", "\"$releaseDate\"")
         applicationId = "com.nir8.onevault"
         minSdk = 23
         targetSdk = 35
