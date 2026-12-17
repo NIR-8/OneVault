@@ -18,6 +18,14 @@ Suggested collections:
 
 Each record should include `updatedAt` (server timestamp), `createdAt`, `schemaVersion`, and a stable client-generated record ID. Do not store pin state on log/history records. Never put passwords, TOTP seeds, service-account keys, or call-service credentials in these documents.
 
+## Current rules status
+
+The checked-in `firestore.rules` intentionally does not contain a recursive `/users/{uid}/{document=**}` permission. It currently allows only:
+- `users/{uid}/profile/main` for that same authenticated UID.
+- The existing MedTime `medicines`, `history`, `settings`, and `photos` subcollections for that same UID, with a string payload capped at 700 KB.
+
+Pickup and RoadWave namespaces remain denied until the trusted app-token broker, verified App Check, client migration, and cross-app denial tests are complete. Do not deploy a future namespace rule before those checks pass.
+
 ## Six-day retention
 
 Retain all log/history records only while `createdAt >= now - 6 days`; delete older records regardless of legacy pin metadata. Apply the same rule locally and in the trusted backend so offline devices cannot resurrect expired records. Do not apply log expiry to medicine definitions or schedules.
