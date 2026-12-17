@@ -35,7 +35,7 @@ The API key is a client identifier, not a server secret; restrict it by Android 
 - `users/{uid}/apps/pickup`
 - `users/{uid}/apps/roadwave`
 
-App records belong in subcollections beneath each app document. Access must be restricted to the authenticated UID. Review and test `firestore.rules` before deploying.
+App records belong in subcollections beneath each app document. The checked-in rules currently allow the owner-only profile document and the existing MedTime collections with a strict collection allowlist and payload cap. Pickup and RoadWave namespaces remain denied until their app-scoped token broker, App Check, and client migrations are complete. Do not deploy these rules directly to the shared Firebase project without reconciling them with the NIR8 rules source and emulator tests.
 
 ## Status and security boundaries
 This is an initial foundation, not a completed three-app migration. MedTime, Pickup and Roadwave still need app-side Firebase Auth and data migration code for medicines/sessions, settings, histories and friends sharing. Log/history records expire after six days; medicine definitions and schedules do not.
