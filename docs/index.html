@@ -986,7 +986,7 @@ function sync(state){
 }
 
 // ── AUTO-LOCK ────────────────────────────────────────────
-const LOCK_S=300; let lockLeft=LOCK_S, lockIv=null;
+const LOCK_S=92; let lockLeft=LOCK_S, lockIv=null;
 function resetIdle(){ lockLeft=LOCK_S; }
 function startLock(){
   stopLock(); lockLeft=LOCK_S;
