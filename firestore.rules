@@ -79,6 +79,18 @@ service cloud.firestore {
         && request.resource.data.data is string;
     }
 
+    // SMS content is encrypted on the phone before upload. The phone service may append;
+    // only the authenticated Vault administrators may read or delete inbox messages.
+    match /sms/{messageId} {
+      allow create: if isPhoneAccount()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string
+        && request.resource.data.data is string;
+      allow read, delete: if isVaultAdmin();
+      allow update: if false;
+    }
+
     match /status/phone {
       allow create, update: if isPhoneAccount() || isVaultAdmin();
       allow read: if isVaultAdmin();
