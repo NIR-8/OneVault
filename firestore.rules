@@ -70,7 +70,7 @@ service cloud.firestore {
 
     // Encrypted CallPilot logs: phone may append/read its own service data; admins manage.
     match /calllogs/{logId} {
-      allow create: if isPhoneAccount() || isVaultAdmin();
+      allow create: if isPhoneAccount() || isVaultAdmin() || isVaultAdmin();
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
       allow update: if isVaultAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
