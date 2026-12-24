@@ -1811,7 +1811,7 @@ const NIR8Backend={
     CL.pass=newPassword;CL.salt=newSalt;CL.logSalt=newSalt;CL.stSalt=newSalt;CL.keys.clear();
     return true;
   }
-  function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
+  function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } if (CL.smsUnsub) { CL.smsUnsub(); CL.smsUnsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.smsRows = []; CL.contacts = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
   // logs and status are applied separately so live snapshots and the manual refresh share the same code
   async function clApplyLogs(logs) {
     const rows = []; let bad = 0, salt = '';
