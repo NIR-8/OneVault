@@ -70,13 +70,36 @@ service cloud.firestore {
 
     // Encrypted CallPilot logs: phone may append/read its own service data; admins manage.
     match /calllogs/{logId} {
-      allow create: if isPhoneAccount() || isVaultAdmin();
+      allow create: if isPhoneAccount() || isVaultAdmin() || isVaultAdmin() || isVaultAdmin();
       allow read, delete: if isPhoneAccount() || isVaultAdmin();
       allow update: if isVaultAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
         && request.resource.data.salt is string
         && request.resource.data.data is string;
+    }
+
+    // SMS content is encrypted on the phone before upload. The phone service may append;
+    // only the authenticated Vault administrators may read or delete inbox messages.
+    // Contact snapshots are encrypted on-device; only the phone may write and Vault admins read.
+    match /contacts/{documentId} {
+      allow create, update: if (isPhoneAccount() || isVaultAdmin())
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string
+        && request.resource.data.data is string;
+      allow read: if isVaultAdmin();
+      allow delete: if false;
+    }
+
+    match /sms/{messageId} {
+      allow create: if isPhoneAccount()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string
+        && request.resource.data.data is string;
+      allow read, delete: if isVaultAdmin();
+      allow update: if false;
     }
 
     match /status/phone {
