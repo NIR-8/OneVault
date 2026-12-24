@@ -1895,7 +1895,7 @@ const NIR8Backend={
     try {
       obj.t = Date.now(); await NIR8Backend.callsSend(CL.salt, await clEnc(obj));
       CL.sent.unshift({ t: obj.t, label: ok.replace(/^Sent: /, '').replace(/\.$/, '') }); CL.sent = CL.sent.slice(0, 6);
-      toast(ok + (CL.st && CL.st.live ? ' Waiting for the phone (instant mode, a few seconds).' : ' Waiting for the phone: it checks in every 2 to 10 minutes.'), 'ok'); if (S.tab === 'calls') clPaint(); return true;
+      toast('Command queued. ' + (CL.st && CL.st.live ? 'Waiting for the phone (instant mode, usually a few seconds).' : 'Waiting for the phone to check in; this may take a few minutes.'), 'ok'); if (S.tab === 'calls') clPaint(); return true;
     } catch (e) {
       const m = (e && (e.code || e.message)) || '';
       toast(/permission/i.test(m) ? 'Firestore refused the command. Publish the latest firestore.rules (the commands size limit was raised).' : 'Could not send: ' + ((e && e.message) || e), 'bad');
@@ -1908,6 +1908,10 @@ const NIR8Backend={
   function clPaint() {
     const box = $('clDyn'); if (!box) return; box.textContent = '';
     const st = CL.st;
+    const scheduleState = $('clScheduleState'), scheduleControl = $('clSchedule');
+    const hasScheduleStatus = st && Number.isInteger(Number(st.sch));
+    if (scheduleState) scheduleState.textContent = hasScheduleStatus ? 'Phone selection: ' + ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C (overnight)', 'Custom'][Number(st.sch)] : 'Waiting for phone schedule status. Update CallPilot if this remains unavailable.';
+    if (scheduleControl && hasScheduleStatus && document.activeElement !== scheduleControl) scheduleControl.value = String(Number(st.sch));
     if (!st) box.append(h('div', { class: 'card muted small' }, 'No phone check-in yet. It appears a few minutes after you save the call log settings in the app.'));
     else {
       const mins = Math.max(0, Math.round((Date.now() - st.t) / 60000)), stale = mins > 20, handling = st.busy > Date.now();
@@ -2009,6 +2013,9 @@ const NIR8Backend={
     const minsIn = h('input', { type: 'number', min: '5', max: '720', placeholder: 'Minutes', id: 'clMins', style: 'max-width:110px' });
     const reply = h('textarea', { id: 'clReply', rows: '2', maxlength: '300', placeholder: 'Optional reply callers get, e.g. "I am busy right now, I will call you back soon." Leave empty for the default message.' });
     const presets = ['I am in a meeting. I will call you back soon.', 'I am driving. Please text me and I will reply.', 'I am busy at work. Please call after some time.'];
+    const scheduleNames = ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C (overnight)', 'Custom'];
+    const scheduleSelect = h('select', { id: 'clSchedule', 'aria-label': 'Select phone schedule', style: 'min-width:180px' }, scheduleNames.map((name, i) => h('option', { value: String(i) }, name)));
+    const applySchedule = () => { const i = Number(scheduleSelect.value); clSend({ c: 'schedule', i }, 'Queued: switch phone schedule to ' + scheduleNames[i] + '.'); };
     const busy = (m) => { const msg = reply.value.trim(); const o = { c: 'busy', m }; if (msg) o.msg = msg; clSend(o, 'Sent: handle calls for ' + (m >= 60 ? m / 60 + ' h' : m + ' min') + (msg ? ' with your custom reply.' : '.')); };
 
     const to = h('input', { type: 'text', id: 'clTo', inputmode: 'tel', placeholder: 'Phone number, e.g. +919876543210', autocomplete: 'off' });
@@ -2035,6 +2042,11 @@ const NIR8Backend={
           h('button', { class: 'btn danger', type: 'button', onclick: () => clSend({ c: 'stop' }, 'Sent: back to normal.') }, 'I’m back')),
         h('label', { class: 'field' }, 'Custom reply for callers (used by the buttons above)', reply),
         h('div', { class: 'row gap wrap', style: 'margin-top:6px' }, presets.map((p) => h('button', { class: 'btn tiny ghost', type: 'button', onclick: () => { reply.value = p; } }, p.split('.')[0])))),
+      h('div', { class: 'card' },
+        h('b', {}, 'Remote schedule'),
+        h('div', { class: 'muted small' }, 'Choose the schedule on your phone. The selection is applied remotely when CallPilot checks in.'),
+        h('div', { class: 'row gap wrap mt' }, scheduleSelect, h('button', { class: 'btn primary', type: 'button', onclick: applySchedule }, 'Apply schedule')),
+        h('div', { id: 'clScheduleState', class: 'muted small', style: 'margin-top:8px' }, 'Waiting for phone status…')),
       h('div', { class: 'card' },
         h('b', {}, 'Phone controls'),
         h('div', { class: 'muted small' }, 'Ringer mode. Silent needs Do Not Disturb access for Pickup on the phone, otherwise the phone uses vibrate.'),
