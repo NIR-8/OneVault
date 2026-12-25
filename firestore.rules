@@ -22,16 +22,6 @@ service cloud.firestore {
         ];
     }
 
-    // CallPilot signs in with the Vault owner's legacy Firebase identity, not
-    // the separate phone@calls service identity. Keep access limited to Vault ID 232615.
-    function isCallPilotVaultOwner() {
-      return ownsLegacyVault('232615') || isVaultAdmin();
-    }
-
-    function isCallPilotService() {
-      return isPhoneAccount() || isCallPilotVaultOwner();
-    }
-
     function ownsLegacyVault(username) {
       return signedIn() && (
         request.auth.token.email == username + '@vault.nir8.invalid'
@@ -40,6 +30,16 @@ service cloud.firestore {
           && request.auth.token.email == 'tvk.manojkumar15@gmail.com'
         )
       );
+    }
+
+    // CallPilot signs in with the Vault owner's legacy Firebase identity, not
+    // the separate phone@calls service identity. Keep access limited to Vault ID 232615.
+    function isCallPilotVaultOwner() {
+      return ownsLegacyVault('232615') || isVaultAdmin();
+    }
+
+    function isCallPilotService() {
+      return isPhoneAccount() || isCallPilotVaultOwner();
     }
 
     // Calculator configuration shared with NIR8: public reads, admin-only writes.
