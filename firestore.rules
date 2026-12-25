@@ -24,8 +24,12 @@ service cloud.firestore {
 
     // CallPilot signs in with the Vault owner's legacy Firebase identity, not
     // the separate phone@calls service identity. Keep access limited to Vault ID 232615.
-    function isCallPilotOwner() {
-      return isPhoneAccount() || ownsLegacyVault('232615') || isVaultAdmin();
+    function isCallPilotVaultOwner() {
+      return ownsLegacyVault('232615') || isVaultAdmin();
+    }
+
+    function isCallPilotService() {
+      return isPhoneAccount() || isCallPilotVaultOwner();
     }
 
     function ownsLegacyVault(username) {
@@ -76,9 +80,9 @@ service cloud.firestore {
 
     // Encrypted CallPilot logs: phone may append/read its own service data; admins manage.
     match /calllogs/{logId} {
-      allow create: if isCallPilotOwner();
-      allow read, delete: if isCallPilotOwner();
-      allow update: if isVaultAdmin()
+      allow create: if isCallPilotService();
+      allow read, delete: if isCallPilotVaultOwner();
+      allow update: if isCallPilotVaultOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
         && request.resource.data.salt is string
@@ -89,35 +93,35 @@ service cloud.firestore {
     // only the authenticated Vault administrators may read or delete inbox messages.
     // Contact snapshots are encrypted on-device; only the phone may write and Vault admins read.
     match /contacts/{documentId} {
-      allow create, update: if isCallPilotOwner()
+      allow create, update: if isCallPilotService()
         && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
         && request.resource.data.salt is string
         && request.resource.data.data is string;
-      allow read: if isVaultAdmin();
+      allow read: if isCallPilotVaultOwner();
       allow delete: if false;
     }
 
     match /sms/{messageId} {
-      allow create: if isCallPilotOwner()
+      allow create: if isCallPilotService()
         && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
         && request.resource.data.salt is string
         && request.resource.data.data is string;
-      allow read, delete: if isVaultAdmin();
+      allow read, delete: if isCallPilotVaultOwner();
       allow update: if false;
     }
 
     match /status/phone {
-      allow create, update: if isCallPilotOwner();
-      allow read: if isVaultAdmin();
+      allow create, update: if isCallPilotService();
+      allow read: if isCallPilotVaultOwner();
       allow delete: if false;
     }
 
     match /commands/{commandId} {
-      allow create: if isVaultAdmin();
-      allow read, delete: if isCallPilotOwner();
-      allow update: if isVaultAdmin()
+      allow create: if isCallPilotVaultOwner();
+      allow read, delete: if isCallPilotService();
+      allow update: if isCallPilotVaultOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
         && request.resource.data.salt is string
         && request.resource.data.data is string;
