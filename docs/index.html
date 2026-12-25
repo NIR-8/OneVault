@@ -1893,6 +1893,8 @@ const NIR8Backend={
       if (st.pd) bits.push(' · Phone command check: ' + st.pd);
       bits.push(' · ' + (handling ? 'Handling calls until ' + clTime(st.busy) : 'Normal call handling'));
       if (st.rg === 0 || st.rg === 1 || st.rg === 2) bits.push(' · Ringer: ' + ['silent', 'vibrate', 'normal'][st.rg]);
+      const scheduleNames = ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C', 'Custom'];
+      if (Number.isInteger(st.sch) && st.sch >= 0 && st.sch < scheduleNames.length) bits.push(' · Selected schedule: ' + scheduleNames[st.sch]);
       if (st.off) bits.push(' · Offline mode ON');
       const warn = [];
       if (stale) warn.push('No check-in for ' + mins + ' min. The phone may be off, offline, or the app was stopped.');
@@ -2018,6 +2020,11 @@ const NIR8Backend={
           [['normal', 'Normal'], ['vibrate', 'Vibrate'], ['silent', 'Silent']].map(([m, l]) => h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'ringer', mode: m }, 'Sent: ringer ' + m + '.') }, l))),
         h('div', { class: 'muted small', style: 'margin-top:12px' }, 'Offline mode stops the phone listening to this website, so it can only be turned back off on the phone (widget, quick-settings tile or the app).'),
         h('div', { class: 'mt' }, h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Switch Pickup offline?\n\nThe phone will stop listening to this website. You must turn offline mode off on the phone itself.')) clSend({ c: 'offline' }, 'Sent: go offline.'); } }, 'Go offline'))),
+      h('div', { class: 'card' },
+        h('b', {}, 'Work schedule'),
+        h('p', { class: 'muted small' }, 'Choose the schedule CallPilot should use on the phone. The phone confirms the change in the status above; custom hours are configured in the app.'),
+        h('div', { class: 'row gap wrap mt' },
+          [['0', 'No schedule'], ['1', 'Sleeping'], ['2', 'Shift A'], ['3', 'Shift B'], ['4', 'Shift C'], ['5', 'Custom']].map(([v, label]) => h('button', { class: 'btn' + (CL.st && Number(CL.st.sch) === Number(v) ? ' primary' : ''), type: 'button', onclick: () => clSend({ c: 'schedule', i: Number(v) }, 'Sent: set schedule to ' + label + '.') }, label)))),
       h('div', { class: 'card' },
         h('b', {}, 'Send a text from your phone'),
         h('label', { class: 'field' }, 'To', to), h('label', { class: 'field' }, 'Message', text),
