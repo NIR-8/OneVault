@@ -1864,6 +1864,8 @@ const NIR8Backend={
       const thread = h('div',{style:'padding:10px 0;border-top:1px solid var(--b)'});
       thread.append(h('div',{class:'row gap'},h('b',{},clContactName(number) || 'Unknown sender'),h('span',{class:'muted small'},number),h('span',{class:'sp'}),h('span',{class:'muted small'},items.length+' messages')));
       for (const m of items.slice(-8)) thread.append(h('div',{style:'margin:7px 0;padding:9px 11px;border-radius:10px;max-width:92%;'+(m.direction==='out'?'margin-left:auto;background:var(--soft)':'background:var(--card);border:1px solid var(--b)')},h('div',{},m.body),h('div',{class:'muted small',style:'margin-top:4px'},(m.direction==='out'?'You · ':'')+new Date(m.t).toLocaleString()+' · '+m.state)));
+      const replyButton=h('button',{class:'btn tiny',type:'button',onclick:()=>{const to=$('clTo');to.value=number;$('clText').focus();$('clText').scrollIntoView({block:'center',behavior:'smooth'});}},'Reply in this conversation');
+      thread.append(h('div',{class:'row gap',style:'justify-content:flex-end;margin-top:6px'},replyButton));
       root.append(thread);
     }
   }
@@ -1949,6 +1951,21 @@ const NIR8Backend={
     const hasScheduleStatus = st && Number.isInteger(Number(st.sch));
     if (scheduleState) scheduleState.textContent = hasScheduleStatus ? 'Phone selection: ' + ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C (overnight)', 'Custom'][Number(st.sch)] : 'Waiting for phone schedule status. Update CallPilot if this remains unavailable.';
     if (scheduleControl && hasScheduleStatus && document.activeElement !== scheduleControl) scheduleControl.value = String(Number(st.sch));
+    const deviceState = $('clDeviceState'), mapLink = $('clLocationMap');
+    if (deviceState) {
+      if (!st) deviceState.textContent = 'Waiting for the phone to report device status.';
+      else {
+        const locationText = st.locPerm ? (st.locOn ? 'Location is on' : 'Location is off') : 'Location permission not granted';
+        const torchText = st.torch ? 'Torch is on' : 'Torch is off';
+        deviceState.textContent = locationText + ' · ' + torchText +
+          (Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) ? ' · Last position ' + new Date(Number(st.lt)||st.t).toLocaleString() : ' · No recent position available');
+      }
+    }
+    if (mapLink) {
+      const validPosition = st && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) && st.lat !== null && st.lon !== null;
+      mapLink.style.display = validPosition ? 'inline-flex' : 'none';
+      if (validPosition) mapLink.href = 'https://www.google.com/maps?q=' + encodeURIComponent(st.lat + ',' + st.lon);
+    }
     if (!st) box.append(h('div', { class: 'card muted small' }, 'No phone check-in yet. It appears a few minutes after you save the call log settings in the app.'));
     else {
       const mins = Math.max(0, Math.round((Date.now() - st.t) / 60000)), stale = mins > 20, handling = st.busy > Date.now();
@@ -2091,7 +2108,18 @@ const NIR8Backend={
         h('div', { id: 'clScheduleState', class: 'muted small', style: 'margin-top:8px' }, 'Waiting for phone status…')),
       h('div', { class: 'card' },
         h('b', {}, 'Phone controls'),
-        h('div', { class: 'muted small' }, 'Ringer mode. Silent needs Do Not Disturb access for Pickup on the phone, otherwise the phone uses vibrate.'),
+        h('div', { class: 'muted small' }, 'Remote device actions and status. The phone must be online with CallPilot connected to OneVault.'),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: true }, 'Torch ON requested.') }, 'Torch on'),
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: false }, 'Torch OFF requested.') }, 'Torch off'),
+          h('button', { class: 'btn primary', type: 'button', onclick: () => clSend({ c: 'location_find' }, 'Find my device requested.') }, 'Find my device')),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Send a phone notification to open Android Location settings? You must tap it and confirm on the phone.')) clSend({ c: 'location_settings', mode: 'on' }, 'Location ON settings prompt requested.'); } }, 'Turn location on'),
+          h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Send a phone notification to open Android Location settings? You must tap it and confirm on the phone.')) clSend({ c: 'location_settings', mode: 'off' }, 'Location OFF settings prompt requested.'); } }, 'Turn location off')),
+        h('div', { id: 'clDeviceState', class: 'muted small', style: 'margin-top:8px' }, 'Waiting for device status…'),
+        h('a', { id: 'clLocationMap', class: 'btn tiny', href: '#', target: '_blank', rel: 'noopener', style: 'display:none;margin-top:8px' }, 'Open last known location in map'),
+        h('div', { class: 'muted small', style: 'margin-top:8px' }, 'Android requires an on-phone confirmation to change system Location. Find my device reports the latest location available to CallPilot; it is not continuous tracking.'),
+        h('div', { class: 'muted small', style: 'margin-top:12px' }, 'Ringer mode. Silent needs Do Not Disturb access for Pickup on the phone, otherwise the phone uses vibrate.'),
         h('div', { class: 'row gap wrap mt' },
           [['normal', 'Normal'], ['vibrate', 'Vibrate'], ['silent', 'Silent']].map(([m, l]) => h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'ringer', mode: m }, 'Sent: ringer ' + m + '.') }, l))),
         h('div', { class: 'muted small', style: 'margin-top:12px' }, 'Offline mode stops the phone listening to this website, so it can only be turned back off on the phone (widget, quick-settings tile or the app).'),
