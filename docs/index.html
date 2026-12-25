@@ -22,11 +22,11 @@
   --muted:#5a5a72;
   --dim:#20203a;
   --accent:#c8fb4a;
-  --adim:rgba(200,251,74,0.08);
+  --adim:rgba(200,251,74,0.10);
   --aglow:rgba(200,251,74,0.28);
   --danger:#ff4d6a;
   --warn:#ffd32a;
-  --safe:#7aad30;
+  --safe:#157347;
   --blur:saturate(180%) blur(22px);
   --mono:'DM Mono',monospace;
   --sans:'Syne',sans-serif;
@@ -46,12 +46,12 @@
   --sub:#55556b;
   --muted:#8a8aa0;
   --dim:#e4e4ee;
-  --accent:#7ea616;
-  --adim:rgba(126,166,22,0.10);
-  --aglow:rgba(126,166,22,0.30);
+  --accent:#157347;
+  --adim:rgba(21,115,71,0.10);
+  --aglow:rgba(21,115,71,0.30);
   --danger:#d6304a;
   --warn:#b8860b;
-  --safe:#4c7a1a;
+  --safe:#157347;
 }
 :root[data-theme="light"] #bg{
   background:
@@ -97,18 +97,38 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
 
 /* ══ AUTH SCREENS ══ */
 .auth-wrap{
-  position:relative;z-index:1;height:100vh;
-  display:flex;align-items:center;justify-content:center;padding:24px;
+  position:relative;z-index:1;min-height:100vh;min-height:100dvh;
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 8%,rgba(200,251,74,.16),transparent 68%),
+    radial-gradient(ellipse 58% 62% at 92% 88%,rgba(36,99,235,.18),transparent 70%);
 }
 .auth-card{
-  width:100%;max-width:420px;
-  background:var(--glass-hi);
-  border:1px solid var(--bhi);
-  border-radius:22px;padding:44px 38px;
-  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  box-shadow:0 32px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+  width:100%;max-width:460px;
+  background:linear-gradient(155deg,rgba(10,31,67,.88),rgba(5,18,43,.94));
+  border:1px solid rgba(200,251,74,.24);
+  border-radius:28px;padding:clamp(28px,5vw,44px);
+  backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+  box-shadow:0 32px 90px rgba(0,0,0,.48),0 0 55px rgba(200,251,74,.08),inset 0 1px 0 rgba(255,255,255,.08);
   animation:pop .28s ease;
 }
+.brand-mark{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;margin:0 0 20px;
+  background:linear-gradient(145deg,#157347,#07070f);border:1px solid rgba(200,251,74,.42);
+  box-shadow:0 12px 32px rgba(0,0,0,.3),0 0 28px rgba(200,251,74,.16);overflow:hidden}
+.brand-mark svg{width:100%;height:100%}
+.auth-card .logo{color:#c8fb4a;margin-bottom:7px;font-size:12px;letter-spacing:.28em}
+.auth-card .brand-tagline{margin:0 0 32px;color:#9898b0;font-size:11px;letter-spacing:.04em}
+.auth-card .stitle{font-size:clamp(30px,6vw,36px);letter-spacing:-.035em}
+.auth-card .ssub{font-size:12px;color:#9db0ca;line-height:1.7}
+.auth-card .field label{color:#9898b0}
+.auth-card input[type=text],.auth-card input[type=password]{background:rgba(255,255,255,.055);border:1px solid rgba(153,190,225,.2);border-radius:11px;padding:14px 42px 14px 14px;font-size:14px}
+.auth-card input:focus{border-color:#c8fb4a;box-shadow:0 0 0 3px rgba(200,251,74,.12);background:rgba(200,251,74,.04)}
+.auth-card .btn{border-radius:11px;min-height:48px}
+.auth-card .btn-p{background:linear-gradient(100deg,#c8fb4a,#157347);color:#07070f;box-shadow:0 8px 24px rgba(200,251,74,.18)}
+.auth-card .btn-g{background:rgba(255,255,255,.045);border:1px solid rgba(153,190,225,.2);color:#c5d7ed}
+.auth-card .btn-g:hover{border-color:rgba(200,251,74,.55);color:#fff}
+@media(max-width:480px){.auth-wrap{padding-left:22px;padding-right:22px}.auth-card{padding:30px 24px;border-radius:24px}.brand-mark{width:68px;height:68px}}
 .screen{display:none}
 .screen.active{display:block;animation:fadeUp .22s ease}
 
@@ -117,7 +137,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--mono);-webkit-font
   letter-spacing:.34em;color:var(--accent);text-transform:uppercase;
   margin-bottom:38px;display:flex;align-items:center;gap:10px;
 }
-.brand-tagline{font-size:10px;letter-spacing:.03em;color:var(--muted);margin-top:-30px;margin-bottom:30px}\n.ldot{
+.brand-tagline{font-size:10px;letter-spacing:.03em;color:var(--muted);margin-top:-30px;margin-bottom:30px}
+.ldot{
   width:8px;height:8px;background:var(--accent);border-radius:50%;
   box-shadow:0 0 12px var(--accent);animation:glow 2.2s ease-in-out infinite;
   flex-shrink:0;
@@ -550,6 +571,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- REGISTER -->
     <div id="regScreen" class="screen">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c8fb4a"/><stop offset="1" stop-color="#157347"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0b301e" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
       <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Create your<br>master vault.</div>
       <p class="ssub">One password encrypts everything. Synced across every device.</p>
@@ -576,6 +598,7 @@ select.sel option{background:#0e0e1c}
 
     <!-- EXISTING USER LOGIN -->
     <div id="userLoginScreen" class="screen active">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vaultShield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c8fb4a"/><stop offset="1" stop-color="#157347"/></linearGradient></defs><path fill="url(#vaultShield)" d="M54 8 94 23 90 62Q84 88 54 101 24 88 18 62L14 23Z"/><path fill="#0b301e" d="M54 17 84 29 81 60Q76 80 54 91 32 80 27 60L24 29Z"/><path fill="#fff" d="M54 35a12 12 0 0 0-12 12c0 4 2 7 5 9l-4 20h22l-4-20c3-2 5-5 5-9a12 12 0 0 0-12-12Z"/></svg></div>
       <div class="logo"><span class="ldot"></span>ONEVAULT</div><div class="brand-tagline">One Vault. One Password. All Your Logins.</div>
       <div class="stitle">Welcome<br>back.</div>
       <p class="ssub">Sign in with your existing Vault username and master password.</p>
@@ -846,7 +869,7 @@ const db   = getFirestore(app);
 const auth = getAuth(app);
 const VAULT_ID='232615';
 const ADMIN_UIDS=new Set(['OZsXflHHvVSf3GPFjWaCkBinehG2','EsTjJPQyArUUKEeWURDTGNhJ1V23']);
-function hasAdminAccess(){return !!auth.currentUser && ADMIN_UIDS.has(auth.currentUser.uid);}
+function hasAdminAccess(){const u=auth.currentUser;return !!u&&(ADMIN_UIDS.has(u.uid)||(U===VAULT_ID&&['232615@vault.nir8.invalid','tvk.manojkumar15@gmail.com'].includes((u.email||'').toLowerCase())));}
 setPersistence(auth, browserSessionPersistence).catch(()=>{});
 
 // ── CRYPTO — AES-256-GCM + PBKDF2 ───────────────────────
@@ -1179,7 +1202,8 @@ window.login=async()=>{
 };
 
 // ── LOGOUT ────────────────────────────────────────────────
-// Lock immediately when the page is closed or navigated away.
+// Lock immediately when the document is being closed or navigated away.
+// pagehide is preferred to beforeunload for mobile browsers and BFCache compatibility.
 window.addEventListener('pagehide',()=>{try{window.logout();}catch(e){U=null;KEY=null;stopLock();clLock();}}, {capture:true});
 
 window.logout=()=>{
@@ -1718,11 +1742,15 @@ function renderTab(){const root=$('callsRoot');root.textContent='';renderCalls(r
 const NIR8Backend={
  async callsLoad(){if(!hasAdminAccess())throw new Error('Administrator Vault account 232615 required');let snap;try{snap=await withTimeout(getDocs(query(collection(db,'calllogs'),orderBy('ts','desc'),limit(400))),15000,'calls')}catch(e){throw e}const logs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));let status=null;try{const s=await withTimeout(getDoc(doc(db,'status','phone')),12000,'status');if(s.exists())status=s.data()}catch{}return{logs,status}},
  callsWatch(onLogs,onStatus,onError){if(!hasAdminAccess())throw new Error('Administrator Vault account 232615 required');const u1=onSnapshot(query(collection(db,'calllogs'),orderBy('ts','desc'),limit(400)),s=>onLogs(s.docs.map(d=>Object.assign({id:d.id},d.data()))),onError);const u2=onSnapshot(doc(db,'status','phone'),s=>onStatus(s.exists()?s.data():null),()=>{});return()=>{u1();u2()}},
+ async smsLoad(){if(!hasAdminAccess())throw new Error('Administrator Vault account 232615 required');const s=await withTimeout(getDocs(query(collection(db,'sms'),orderBy('ts','desc'),limit(500))),15000,'SMS inbox');return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+ async contactsLoad(){if(!hasAdminAccess())throw new Error('Administrator Vault account 232615 required');const s=await withTimeout(getDoc(doc(db,'contacts','phone')),12000,'contacts');return s.exists()?s.data():null},
+ smsWatch(onRows,onError){if(!hasAdminAccess())throw new Error('Administrator Vault account 232615 required');return onSnapshot(query(collection(db,'sms'),orderBy('ts','desc'),limit(500)),s=>onRows(s.docs.map(d=>Object.assign({id:d.id},d.data()))),onError)},
+ async smsAdd(salt,data){if(!hasAdminAccess())throw new Error('Please sign in with Vault account 232615 again');await withTimeout(addDoc(collection(db,'sms'),{ts:Date.now(),salt,data}),12000,'SMS archive')},
  async callsSend(salt,data){if(!hasAdminAccess())throw new Error('Please sign in with Vault account 232615 again');await withTimeout(addDoc(collection(db,'commands'),{ts:Date.now(),salt,data}),12000,'command')},
  async callsDelete(ids){if(!hasAdminAccess())throw new Error('Please sign in with Vault account 232615 again');await Promise.all(ids.map(id=>deleteDoc(doc(db,'calllogs',id))))}
 };
   /* ───────── CALLS ───────── */
-  const CL = { pass: '', rows: [], ids: [], salt: '', st: null, keys: new Map(), busy: false, timer: null, sent: [], tick: 0, unsub: null, live: false, chain: Promise.resolve(), logSalt: '', stSalt: '', q: '', f: '' };
+  const CL = { pass: '', rows: [], smsRows: [], contacts: [], ids: [], salt: '', st: null, keys: new Map(), busy: false, timer: null, sent: [], tick: 0, unsub: null, live: false, chain: Promise.resolve(), logSalt: '', stSalt: '', q: '', f: '' };
   const CL_ENC = new TextEncoder(), CL_DEC = new TextDecoder(), CL_ITER = 600000;
   const b64d = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
   const b64e = (u) => { let x = ''; u.forEach((b) => { x += String.fromCharCode(b); }); return btoa(x); };
@@ -1783,7 +1811,7 @@ const NIR8Backend={
     CL.pass=newPassword;CL.salt=newSalt;CL.logSalt=newSalt;CL.stSalt=newSalt;CL.keys.clear();
     return true;
   }
-  function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
+  function clLock() { clearInterval(CL.timer); if (CL.unsub) { CL.unsub(); CL.unsub = null; } if (CL.smsUnsub) { CL.smsUnsub(); CL.smsUnsub = null; } CL.live = false; CL.q = ''; CL.f = ''; CL.pass = ''; CL.rows = []; CL.smsRows = []; CL.contacts = []; CL.ids = []; CL.salt = ''; CL.st = null; CL.sent = []; CL.keys.clear(); }
   // logs and status are applied separately so live snapshots and the manual refresh share the same code
   async function clApplyLogs(logs) {
     const rows = []; let bad = 0, salt = '';
@@ -1808,9 +1836,43 @@ const NIR8Backend={
     if (status) { try { CL.st = await clDec(status.salt, status.data); CL.stSalt = status.salt; } catch {} }
     CL.salt = CL.stSalt || CL.logSalt || '';
   }
+  async function clApplySms(docs) {
+    const rows = [];
+    for (const d of docs) {
+      try { const p = await clDec(d.salt, d.data); rows.push({ id:d.id, t:Number(p.time || d.ts), direction:p.direction === 'out' ? 'out' : 'in', address:String(p.address || '').slice(0,80), body:String(p.body || '').slice(0,4000), state:String(p.state || 'received') }); }
+      catch (e) { /* retain encrypted data; do not expose unreadable content */ }
+    }
+    rows.sort((a,b)=>a.t-b.t); CL.smsRows = rows; clSmsPaint();
+  }
+  async function clApplyContacts(doc) {
+    CL.contacts = [];
+    if (!doc) return;
+    try { const p = await clDec(doc.salt,doc.data); CL.contacts = Array.isArray(p.contacts) ? p.contacts : []; } catch {}
+  }
+  function clContactName(number) {
+    const key=String(number||'').replace(/\\D/g,'');
+    const found=(CL.contacts||[]).find(c=>String(c.number||'').replace(/\\D/g,'')===key);
+    return found ? String(found.name||number) : number;
+  }
+  function clSmsPaint() {
+    const root = $('clSmsDyn'); if (!root) return; root.textContent = '';
+    const rows = CL.smsRows || [];
+    if (!rows.length) { root.append(h('div',{class:'muted small'},'No messages synced yet. Incoming SMS appear after CallPilot receives permission and connects to OneVault.')); return; }
+    const groups = new Map();
+    for (const m of rows) { if (!groups.has(m.address)) groups.set(m.address,[]); groups.get(m.address).push(m); }
+    for (const [number,items] of [...groups.entries()].sort((a,b)=>b[1][b[1].length-1].t-a[1][a[1].length-1].t)) {
+      const thread = h('div',{style:'padding:10px 0;border-top:1px solid var(--b)'});
+      thread.append(h('div',{class:'row gap'},h('b',{},clContactName(number) || 'Unknown sender'),h('span',{class:'muted small'},number),h('span',{class:'sp'}),h('span',{class:'muted small'},items.length+' messages')));
+      for (const m of items.slice(-8)) thread.append(h('div',{style:'margin:7px 0;padding:9px 11px;border-radius:10px;max-width:92%;'+(m.direction==='out'?'margin-left:auto;background:var(--soft)':'background:var(--card);border:1px solid var(--b)')},h('div',{},m.body),h('div',{class:'muted small',style:'margin-top:4px'},(m.direction==='out'?'You · ':'')+new Date(m.t).toLocaleString()+' · '+m.state)));
+      const replyButton=h('button',{class:'btn tiny',type:'button',onclick:()=>{const to=$('clTo');to.value=number;$('clText').focus();$('clText').scrollIntoView({block:'center',behavior:'smooth'});}},'Reply in this conversation');
+      thread.append(h('div',{class:'row gap',style:'justify-content:flex-end;margin-top:6px'},replyButton));
+      root.append(thread);
+    }
+  }
   async function clLoad() {
     const { logs, status } = await NIR8Backend.callsLoad();
-    await clApplyLogs(logs); await clApplyStatus(status);
+    const [sms, contacts] = await Promise.all([NIR8Backend.smsLoad(), NIR8Backend.contactsLoad()]);
+    await clApplyLogs(logs); await clApplyStatus(status); await clApplySms(sms); await clApplyContacts(contacts);
   }
   // live updates: the page repaints the moment the phone writes a log or a status check-in
   function clWatch() {
@@ -1825,6 +1887,7 @@ const NIR8Backend={
         (status) => { CL.live = true; after(() => clApplyStatus(status)); },
         () => { CL.live = false; const st = $('clStatus'); if (st) st.textContent = 'Live updates paused, refreshing every minute'; });
     } catch { CL.live = false; }
+    try { if (CL.smsUnsub) CL.smsUnsub(); CL.smsUnsub = NIR8Backend.smsWatch((rows)=>{ CL.chain=CL.chain.then(()=>clApplySms(rows)); },()=>{}); } catch {}
   }
   function clOutcome(txt) {
     const t = txt.toLowerCase();
@@ -1871,7 +1934,7 @@ const NIR8Backend={
     try {
       obj.t = Date.now(); await NIR8Backend.callsSend(CL.salt, await clEnc(obj));
       CL.sent.unshift({ t: obj.t, label: ok.replace(/^Sent: /, '').replace(/\.$/, '') }); CL.sent = CL.sent.slice(0, 6);
-      toast(ok + (CL.st && CL.st.live ? ' Waiting for the phone (instant mode, a few seconds).' : ' Waiting for the phone: it checks in every 2 to 10 minutes.'), 'ok'); if (S.tab === 'calls') clPaint(); return true;
+      toast('Command queued. ' + (CL.st && CL.st.live ? 'Waiting for the phone (instant mode, usually a few seconds).' : 'Waiting for the phone to check in; this may take a few minutes.'), 'ok'); if (S.tab === 'calls') clPaint(); return true;
     } catch (e) {
       const m = (e && (e.code || e.message)) || '';
       toast(/permission/i.test(m) ? 'Firestore refused the command. Publish the latest firestore.rules (the commands size limit was raised).' : 'Could not send: ' + ((e && e.message) || e), 'bad');
@@ -1884,6 +1947,25 @@ const NIR8Backend={
   function clPaint() {
     const box = $('clDyn'); if (!box) return; box.textContent = '';
     const st = CL.st;
+    const scheduleState = $('clScheduleState'), scheduleControl = $('clSchedule');
+    const hasScheduleStatus = st && Number.isInteger(Number(st.sch));
+    if (scheduleState) scheduleState.textContent = hasScheduleStatus ? 'Phone selection: ' + ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C (overnight)', 'Custom'][Number(st.sch)] : 'Waiting for phone schedule status. Update CallPilot if this remains unavailable.';
+    if (scheduleControl && hasScheduleStatus && document.activeElement !== scheduleControl) scheduleControl.value = String(Number(st.sch));
+    const deviceState = $('clDeviceState'), mapLink = $('clLocationMap');
+    if (deviceState) {
+      if (!st) deviceState.textContent = 'Waiting for the phone to report device status.';
+      else {
+        const locationText = st.locPerm ? (st.locOn ? 'Location is on' : 'Location is off') : 'Location permission not granted';
+        const torchText = st.torch ? 'Torch is on' : 'Torch is off';
+        deviceState.textContent = locationText + ' · ' + torchText +
+          (st.lat !== null && st.lat !== undefined && st.lon !== null && st.lon !== undefined && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) ? ' · Last position ' + new Date(Number(st.lt)||st.t).toLocaleString() : ' · No recent position available');
+      }
+    }
+    if (mapLink) {
+      const validPosition = st && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) && st.lat !== null && st.lon !== null;
+      mapLink.style.display = validPosition ? 'inline-flex' : 'none';
+      if (validPosition) mapLink.href = 'https://www.google.com/maps?q=' + encodeURIComponent(st.lat + ',' + st.lon);
+    }
     if (!st) box.append(h('div', { class: 'card muted small' }, 'No phone check-in yet. It appears a few minutes after you save the call log settings in the app.'));
     else {
       const mins = Math.max(0, Math.round((Date.now() - st.t) / 60000)), stale = mins > 20, handling = st.busy > Date.now();
@@ -1985,16 +2067,24 @@ const NIR8Backend={
     const minsIn = h('input', { type: 'number', min: '5', max: '720', placeholder: 'Minutes', id: 'clMins', style: 'max-width:110px' });
     const reply = h('textarea', { id: 'clReply', rows: '2', maxlength: '300', placeholder: 'Optional reply callers get, e.g. "I am busy right now, I will call you back soon." Leave empty for the default message.' });
     const presets = ['I am in a meeting. I will call you back soon.', 'I am driving. Please text me and I will reply.', 'I am busy at work. Please call after some time.'];
+    const scheduleNames = ['No schedule', 'Sleeping', 'Shift A', 'Shift B', 'Shift C (overnight)', 'Custom'];
+    const scheduleSelect = h('select', { id: 'clSchedule', 'aria-label': 'Select phone schedule', style: 'min-width:180px' }, scheduleNames.map((name, i) => h('option', { value: String(i) }, name)));
+    const applySchedule = () => { const i = Number(scheduleSelect.value); clSend({ c: 'schedule', i }, 'Queued: switch phone schedule to ' + scheduleNames[i] + '.'); };
     const busy = (m) => { const msg = reply.value.trim(); const o = { c: 'busy', m }; if (msg) o.msg = msg; clSend(o, 'Sent: handle calls for ' + (m >= 60 ? m / 60 + ' h' : m + ' min') + (msg ? ' with your custom reply.' : '.')); };
 
-    const to = h('input', { type: 'text', id: 'clTo', inputmode: 'tel', placeholder: 'Phone number, e.g. +919876543210', autocomplete: 'off' });
+    const to = h('input', { type: 'text', id: 'clTo', list: 'clContactOptions', inputmode: 'tel', placeholder: 'Contact name or phone number', autocomplete: 'off' });
+    const contactOptions = h('datalist', { id: 'clContactOptions' }, (CL.contacts||[]).map(c=>h('option',{value:String(c.number||''),label:String(c.name||'')})));
+    const contactHint = h('div',{class:'muted small'},'Synced contacts: '+(CL.contacts||[]).length+' · choose a number or type it manually.');
     const text = h('textarea', { id: 'clText', rows: '3', maxlength: '480', placeholder: 'Text to send from your phone' });
     const sendSms = async () => {
       const n = to.value.replace(/[\s-]/g, ''), t = text.value.trim();
       if (!/^\+?\d{5,15}$/.test(n)) { toast('Enter a valid phone number.', 'bad'); return; }
       if (!t) { toast('Write the text first.', 'bad'); return; }
       if (!confirm('Send this text from your phone to ' + n + '?\n\n' + t)) return;
-      if (await clSend({ c: 'sms', to: n, text: t }, 'Sent: text to ' + n + '.')) text.value = '';
+      if (await clSend({ c: 'sms', to: n, text: t }, 'Text to ' + n + ' queued.')) {
+        try { const record={id:crypto.randomUUID(),direction:'out',address:n,body:t,time:Date.now(),state:'queued'}; await NIR8Backend.smsAdd(CL.salt,await clEnc(record)); await clApplySms(await NIR8Backend.smsLoad()); } catch(e) { toast('Text queued; archive sync will retry on refresh.', 'bad'); }
+        text.value = '';
+      }
     };
 
     root.append(
@@ -2012,17 +2102,37 @@ const NIR8Backend={
         h('label', { class: 'field' }, 'Custom reply for callers (used by the buttons above)', reply),
         h('div', { class: 'row gap wrap', style: 'margin-top:6px' }, presets.map((p) => h('button', { class: 'btn tiny ghost', type: 'button', onclick: () => { reply.value = p; } }, p.split('.')[0])))),
       h('div', { class: 'card' },
+        h('b', {}, 'Remote schedule'),
+        h('div', { class: 'muted small' }, 'Choose the schedule on your phone. The selection is applied remotely when CallPilot checks in.'),
+        h('div', { class: 'row gap wrap mt' }, scheduleSelect, h('button', { class: 'btn primary', type: 'button', onclick: applySchedule }, 'Apply schedule')),
+        h('div', { id: 'clScheduleState', class: 'muted small', style: 'margin-top:8px' }, 'Waiting for phone status…')),
+      h('div', { class: 'card' },
         h('b', {}, 'Phone controls'),
-        h('div', { class: 'muted small' }, 'Ringer mode. Silent needs Do Not Disturb access for Pickup on the phone, otherwise the phone uses vibrate.'),
+        h('div', { class: 'muted small' }, 'Remote device actions and status. The phone must be online with CallPilot connected to OneVault.'),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'app_enabled', on: true }, 'Enable CallPilot requested.') }, 'Enable CallPilot'),
+          h('button', { class: 'btn danger', type: 'button', onclick: () => clSend({ c: 'app_enabled', on: false }, 'Disable CallPilot requested.') }, 'Disable CallPilot')),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: true }, 'Torch ON requested.') }, 'Torch on'),
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: false }, 'Torch OFF requested.') }, 'Torch off'),
+          h('button', { class: 'btn primary', type: 'button', onclick: () => clSend({ c: 'location_find' }, 'Find my device requested.') }, 'Find my device')),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Send a phone notification to open Android Location settings? You must tap it and confirm on the phone.')) clSend({ c: 'location_settings', mode: 'on' }, 'Location ON settings prompt requested.'); } }, 'Turn location on'),
+          h('button', { class: 'btn', type: 'button', onclick: () => { if (confirm('Send a phone notification to open Android Location settings? You must tap it and confirm on the phone.')) clSend({ c: 'location_settings', mode: 'off' }, 'Location OFF settings prompt requested.'); } }, 'Turn location off')),
+        h('div', { id: 'clDeviceState', class: 'muted small', style: 'margin-top:8px' }, 'Waiting for device status…'),
+        h('a', { id: 'clLocationMap', class: 'btn tiny', href: '#', target: '_blank', rel: 'noopener', style: 'display:none;margin-top:8px' }, 'Open last known location in map'),
+        h('div', { class: 'muted small', style: 'margin-top:8px' }, 'Android requires an on-phone confirmation to change system Location. Find my device reports the latest location available to CallPilot; it is not continuous tracking.'),
+        h('div', { class: 'muted small', style: 'margin-top:12px' }, 'Ringer mode. Silent needs Do Not Disturb access for Pickup on the phone, otherwise the phone uses vibrate.'),
         h('div', { class: 'row gap wrap mt' },
           [['normal', 'Normal'], ['vibrate', 'Vibrate'], ['silent', 'Silent']].map(([m, l]) => h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'ringer', mode: m }, 'Sent: ringer ' + m + '.') }, l))),
         h('div', { class: 'muted small', style: 'margin-top:12px' }, 'Offline mode stops the phone listening to this website, so it can only be turned back off on the phone (widget, quick-settings tile or the app).'),
         h('div', { class: 'mt' }, h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Switch Pickup offline?\n\nThe phone will stop listening to this website. You must turn offline mode off on the phone itself.')) clSend({ c: 'offline' }, 'Sent: go offline.'); } }, 'Go offline'))),
       h('div', { class: 'card' },
         h('b', {}, 'Send a text from your phone'),
-        h('label', { class: 'field' }, 'To', to), h('label', { class: 'field' }, 'Message', text),
+        h('label', { class: 'field' }, 'To', to), contactOptions, contactHint, h('label', { class: 'field' }, 'Message', text),
         h('div', { class: 'mt' }, h('button', { class: 'btn primary', type: 'button', onclick: sendSms }, 'Send text')),
-        h('p', { class: 'muted small' }, 'Goes through your phone’s SIM, so normal SMS charges apply. Tap “Text” on any call below to fill the number.')),
+        h('p', { class: 'muted small' }, 'Goes through your phone’s SIM, so normal SMS charges apply. Incoming messages are encrypted before sync.')),
+      h('div', { class: 'card' }, h('div',{class:'row gap'},h('b',{},'Messages'),h('span',{class:'sp'}),h('button',{class:'btn tiny',type:'button',onclick:()=>clRefresh(true)},'Refresh')), h('div',{id:'clSmsDyn',style:'margin-top:8px'})),
       h('div', { class: 'row gap wrap', style: 'margin-bottom:10px' },
         h('input', { type: 'text', placeholder: 'Search calls by name or number', value: CL.q, style: 'flex:1;min-width:160px', oninput: (e) => { CL.q = e.target.value; clPaint(); } }),
         h('select', { style: 'max-width:150px', onchange: (e) => { CL.f = e.target.value; clPaint(); } },
@@ -2032,7 +2142,7 @@ const NIR8Backend={
         if (!CL.ids.length || !confirm('Delete all ' + CL.ids.length + ' log entries? This cannot be undone.')) return;
         try { await NIR8Backend.callsDelete(CL.ids); await clRefresh(false); } catch { toast('Delete failed.', 'bad'); }
       } }, 'Delete all logs')));
-    clPaint();
+    clPaint(); clSmsPaint();
   }
 
 // ── CONSOLIDATED PICKUP CALLS ──────────────────────────────
@@ -2132,7 +2242,7 @@ window.disableBiometric=()=>{
  catch(e){toast('Could not disable fingerprint unlock.');}
 };
 // ── BOOT ─────────────────────────────────────────────────
-go(new URLSearchParams(location.search).get('create')==='1'?'regScreen':'userLoginScreen');
+go('userLoginScreen');
 try{if(window.VaultNative&&window.VaultNative.hasCredential())$('bioBtn').style.display='block';}catch{}
 </script>
 </body>
