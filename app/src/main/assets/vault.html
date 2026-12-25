@@ -1958,7 +1958,7 @@ const NIR8Backend={
         const locationText = st.locPerm ? (st.locOn ? 'Location is on' : 'Location is off') : 'Location permission not granted';
         const torchText = st.torch ? 'Torch is on' : 'Torch is off';
         deviceState.textContent = locationText + ' · ' + torchText +
-          (Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) ? ' · Last position ' + new Date(Number(st.lt)||st.t).toLocaleString() : ' · No recent position available');
+          (st.lat !== null && st.lat !== undefined && st.lon !== null && st.lon !== undefined && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)) ? ' · Last position ' + new Date(Number(st.lt)||st.t).toLocaleString() : ' · No recent position available');
       }
     }
     if (mapLink) {
@@ -2109,6 +2109,9 @@ const NIR8Backend={
       h('div', { class: 'card' },
         h('b', {}, 'Phone controls'),
         h('div', { class: 'muted small' }, 'Remote device actions and status. The phone must be online with CallPilot connected to OneVault.'),
+        h('div', { class: 'row gap wrap mt' },
+          h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'app_enabled', on: true }, 'Enable CallPilot requested.') }, 'Enable CallPilot'),
+          h('button', { class: 'btn danger', type: 'button', onclick: () => clSend({ c: 'app_enabled', on: false }, 'Disable CallPilot requested.') }, 'Disable CallPilot')),
         h('div', { class: 'row gap wrap mt' },
           h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: true }, 'Torch ON requested.') }, 'Torch on'),
           h('button', { class: 'btn', type: 'button', onclick: () => clSend({ c: 'torch', on: false }, 'Torch OFF requested.') }, 'Torch off'),
