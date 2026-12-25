@@ -869,7 +869,7 @@ const db   = getFirestore(app);
 const auth = getAuth(app);
 const VAULT_ID='232615';
 const ADMIN_UIDS=new Set(['OZsXflHHvVSf3GPFjWaCkBinehG2','EsTjJPQyArUUKEeWURDTGNhJ1V23']);
-function hasAdminAccess(){return !!auth.currentUser && ADMIN_UIDS.has(auth.currentUser.uid);}
+function hasAdminAccess(){const u=auth.currentUser;return !!u&&(ADMIN_UIDS.has(u.uid)||(U===VAULT_ID&&['232615@vault.nir8.invalid','tvk.manojkumar15@gmail.com'].includes((u.email||'').toLowerCase())));}
 setPersistence(auth, browserSessionPersistence).catch(()=>{});
 
 // ── CRYPTO — AES-256-GCM + PBKDF2 ───────────────────────
