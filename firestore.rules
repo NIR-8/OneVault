@@ -96,8 +96,8 @@ service cloud.firestore {
       allow create, update: if isCallPilotService()
         && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
-        && request.resource.data.salt is string
-        && request.resource.data.data is string;
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
       allow read: if isCallPilotVaultOwner();
       allow delete: if false;
     }
@@ -106,14 +106,18 @@ service cloud.firestore {
       allow create: if isCallPilotService()
         && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
         && request.resource.data.ts is int
-        && request.resource.data.salt is string
-        && request.resource.data.data is string;
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
       allow read, delete: if isCallPilotVaultOwner();
       allow update: if false;
     }
 
     match /status/phone {
-      allow create, update: if isCallPilotService();
+      allow create, update: if isCallPilotService()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
       allow read: if isCallPilotVaultOwner();
       allow delete: if false;
     }
