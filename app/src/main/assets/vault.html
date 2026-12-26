@@ -964,7 +964,6 @@ let sessionGuardUnsub=null, SESSION_EPOCH=0, SESSION_GUARD_READY=false, SESSION_
 function watchSessionGuard(username,expectedEpoch){
   if(sessionGuardUnsub){sessionGuardUnsub();sessionGuardUnsub=null;}
   SESSION_EPOCH=Number(expectedEpoch)||0;
-  SESSION_GUARD_READY=true;
   sessionGuardUnsub=onSnapshot(doc(db,'sessionControls',username),snap=>{
     const current=Number(snap.exists()?(snap.data().epoch||0):0);
     if(current!==SESSION_EPOCH&&!SESSION_LOGOUT_IN_PROGRESS){
