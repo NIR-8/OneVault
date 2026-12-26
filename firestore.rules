@@ -127,6 +127,21 @@ service cloud.firestore {
         && request.resource.data.data is string;
     }
 
+    // Cross-device Vault session revocation. Only the matching Vault owner or
+    // the reserved Vault administrator may read or advance its session epoch.
+    match /sessionControls/{username} {
+      allow read: if ownsLegacyVault(username)
+        || (username == '232615' && isVaultAdmin());
+      allow create, update: if (ownsLegacyVault(username)
+        || (username == '232615' && isVaultAdmin()))
+        && request.resource.data.keys().hasOnly(['epoch', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['epoch', 'updatedAt'])
+        && request.resource.data.epoch is int
+        && request.resource.data.epoch >= 0
+        && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+
     // No public access or implicit access to any other collection.
     match /{document=**} {
       allow read, write: if false;
