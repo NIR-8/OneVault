@@ -1999,7 +1999,7 @@ const NIR8Backend={
       toast('Command queued. ' + (CL.st && CL.st.live ? 'Waiting for the phone (instant mode, usually a few seconds).' : 'Waiting for the phone to check in; this may take a few minutes.'), 'ok'); if (S.tab === 'calls') clPaint(); return true;
     } catch (e) {
       const m = (e && (e.code || e.message)) || '';
-      toast(/permission/i.test(m) ? 'Firestore refused the command. Publish the latest firestore.rules (the commands size limit was raised).' : 'Could not send: ' + ((e && e.message) || e), 'bad');
+      toast(/permission/i.test(m) ? 'Firestore refused the command. Check that the latest NIR8/firestore.rules has been published to the ONEKEY Firebase project.' : 'Could not send: ' + ((e && e.message) || e), 'bad');
       return false;
     }
   }
