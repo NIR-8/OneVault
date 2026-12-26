@@ -638,6 +638,7 @@ select.sel option{background:#0e0e1c}
         <div class="umenu" id="umenu">
           <button onclick="closeUMenu();openChangePw()">🔑 Change Password</button>
           <button onclick="closeUMenu();disableBiometric()">👆 Disable Fingerprint Unlock</button>
+          <button class="danger" onclick="closeUMenu();logoutEverywhere()">↗ Logout Everywhere</button>
           <button class="danger" onclick="closeUMenu();openDelAcct()">🗑 Delete Account</button>
         </div>
       </div>
@@ -959,6 +960,21 @@ window.$  = $; // expose for inline onclick
 // ── STATE ────────────────────────────────────────────────
 let U=null, KEY=null, unsub=null, cached=[], activeCat='all', editId=null, editOrigPw=null, delId=null;
 let authenticatorItems=[];let totpTimer=null;
+let sessionGuardUnsub=null, SESSION_EPOCH=0, SESSION_GUARD_READY=false, SESSION_LOGOUT_IN_PROGRESS=false;
+function watchSessionGuard(username,expectedEpoch){
+  if(sessionGuardUnsub){sessionGuardUnsub();sessionGuardUnsub=null;}
+  SESSION_EPOCH=Number(expectedEpoch)||0;
+  SESSION_GUARD_READY=true;
+  sessionGuardUnsub=onSnapshot(doc(db,'sessionControls',username),snap=>{
+    const current=Number(snap.exists()?(snap.data().epoch||0):0);
+    if(current!==SESSION_EPOCH&&!SESSION_LOGOUT_IN_PROGRESS){
+      window.logout('Vault session ended from another device.');
+    }
+  },err=>{
+    SESSION_GUARD_READY=false;
+    console.warn('Vault session guard unavailable',err);
+  });
+}
 
 // ── ACCOUNT MENU (Change Password / Delete Account) ──────
 window.toggleUMenu=()=>{ $('umenu').classList.toggle('on'); };
@@ -1198,7 +1214,17 @@ window.login=async()=>{
   let key;try{key=await deriveKey(p,fromB64(data.salt),data.iter||KDF_OLD);if(await dec(data.verifyToken,key)!=='VAULT_OK')throw 0;}
   catch{await signOut(auth);return toast('Wrong username or password');}
   if(!data.authBound){try{await fsSet(u,{...data,authBound:true,updatedAt:Date.now()});}catch(be){console.error('could not mark vault',be);}}
-  U=u;KEY=key;if(u===VAULT_ID&&typeof CL!=='undefined'){try{const pm=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));if(pm.exists()&&pm.data().encryptionVersion===1){CL.pass=p;CL.keys.clear();}else{CL.pass='';}}catch{CL.pass='';}}if(!window.__vaultBiometricMode&&window.VaultNative&&!window.VaultNative.hasCredential()){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(hasAdminAccess()?'':'none');$('userAccountWrap').style.display='';
+  let sessionEpoch=0;
+  try{
+    const control=await getDoc(doc(db,'sessionControls',u));
+    sessionEpoch=control.exists()?Number(control.data().epoch||0):0;
+    SESSION_GUARD_READY=true;
+  }catch(se){
+    SESSION_GUARD_READY=false;
+    console.warn('Session control check unavailable',se);
+  }
+  U=u;KEY=key;SESSION_EPOCH=sessionEpoch;watchSessionGuard(u,sessionEpoch);
+  if(u===VAULT_ID&&typeof CL!=='undefined'){try{const pm=await getDoc(doc(db,'users',auth.currentUser.uid,'apps','pickup','settings','main'));if(pm.exists()&&pm.data().encryptionVersion===1){CL.pass=p;CL.keys.clear();}else{CL.pass='';}}catch{CL.pass='';}}if(!window.__vaultBiometricMode&&window.VaultNative&&!window.VaultNative.hasCredential()){try{window.VaultNative.saveCredential(u,p);}catch(e){}}$('lPass').value='';$('utag').textContent=u;$('callsBtn').style.display=(hasAdminAccess()?'':'none');$('userAccountWrap').style.display='';
   $('authWrap').style.display='none';$('authThemeBtn').style.display='none';$('vault').classList.add('on');startLock();
   if(unsub)unsub();unsub=onSnapshot(doc(db,'vaults',u),snap=>{if(snap.exists()){cached=snap.data().entries||[];authenticatorItems=snap.data().authenticators||[];renderAuthenticatorRows();render();}sync('synced');},err=>{console.error(err);sync('error');});
   addMissingSeedUrls();
@@ -1211,7 +1237,9 @@ window.login=async()=>{
 // pagehide is preferred to beforeunload for mobile browsers and BFCache compatibility.
 window.addEventListener('pagehide',()=>{try{window.logout();}catch(e){U=null;KEY=null;stopLock();clLock();}}, {capture:true});
 
-window.logout=()=>{
+window.logout=(reason)=>{
+  if(sessionGuardUnsub){sessionGuardUnsub();sessionGuardUnsub=null;}
+  SESSION_GUARD_READY=false;SESSION_LOGOUT_IN_PROGRESS=false;
   if(unsub){unsub();unsub=null;} stopLock(); clLock();
   if(window.__clipT){ clearTimeout(window.__clipT); navigator.clipboard.writeText('').catch(()=>{}); window.__clipT=null; }
   signOut(auth).catch(()=>{});
@@ -1222,7 +1250,28 @@ window.logout=()=>{
   $('vault').classList.remove('on');
   $('authWrap').style.display='';
   $('authThemeBtn').style.display='';
-  go('userLoginScreen'); toast('Session locked 🔒');
+  go('userLoginScreen'); if(reason)toast(reason);else toast('Session locked 🔒');
+};
+
+window.logoutEverywhere=async()=>{
+  if(!U)return;
+  if(!SESSION_GUARD_READY)return toast('Cross-device logout is unavailable until Vault session-control access is restored. Please try again after sync is healthy.','bad');
+  const username=U;
+  if(!confirm('Log out this Vault account from every browser and device? All active sessions will be locked.'))return;
+  SESSION_LOGOUT_IN_PROGRESS=true;
+  try{
+    const ref=doc(db,'sessionControls',username);
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      const epoch=snap.exists()?Number(snap.data().epoch||0):0;
+      tx.set(ref,{epoch:epoch+1,updatedAt:Date.now()});
+    });
+    window.logout('Logged out of all Vault sessions.');
+  }catch(e){
+    SESSION_LOGOUT_IN_PROGRESS=false;
+    console.error('Logout everywhere failed',e);
+    toast(friendlyErr(e),'bad');
+  }
 };
 
 // ── RENDER ENTRIES ───────────────────────────────────────
