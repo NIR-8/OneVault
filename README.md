@@ -41,3 +41,10 @@ App records belong in subcollections beneath each app document. The checked-in r
 This is an initial foundation, not a completed three-app migration. MedTime, Pickup and Roadwave still need app-side Firebase Auth and data migration code for medicines/sessions, settings, histories and friends sharing. Log/history records expire after six days; medicine definitions and schedules do not.
 
 The authenticator currently generates RFC 6238 TOTP codes for manually entered Base32 secrets. It does not yet enforce TOTP as a second factor for Firebase sign-in. BiometricPrompt gates the app, but the TOTP encryption key is not yet biometric-bound. Do not treat this version as production-ready MFA.
+
+
+## Firestore rules validation and deployment
+- Pull requests and pushes run the Firestore Emulator Suite tests in `.github/workflows/firestore-rules.yml`.
+- To publish the tested rules to the shared ONEKEY project, configure the GitHub Actions secret `FIREBASE_SERVICE_ACCOUNT_ONEKEY` with a dedicated Firebase deploy service-account JSON, then run **Deploy Firestore rules to ONEKEY** manually.
+- The deployment workflow reruns the emulator tests and deploys only `firestore.rules` to project `onekey-5067d`. It does not deploy app code or modify other Firebase services.
+- Never place service-account JSON in the repository, APK, or client-side configuration.
