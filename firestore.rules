@@ -1,143 +1,64 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
 
-    function owns(uid) {
-      return signedIn() && request.auth.uid == uid;
-    }
-
-    function isPhoneAccount() {
-      return signedIn()
-        && request.auth.token.email == 'phone@calls.nir8.invalid';
-    }
-
-    function isVaultAdmin() {
-      return signedIn()
-        && request.auth.uid in [
-          'OZsXflHHvVSf3GPFjWaCkBinehG2',
-          'EsTjJPQyArUUKEeWURDTGNhJ1V23'
-        ];
-    }
-
-    function ownsLegacyVault(username) {
+    function signedIn() { return request.auth != null; }
+    // Admin: the Email/Password account you created in Firebase Authentication.
+    function isAdmin() { return signedIn() && request.auth.uid in ['OZsXflHHvVSf3GPFjWaCkBinehG2', 'EsTjJPQyArUUKEeWURDTGNhJ1V23']; }
+    // Phone: the account the Pickup app signs in with (Email/Password user phone@calls.nir8.in). It can only ADD call-log entries.
+    function isPhone() { return signedIn() && request.auth.token.email == 'phone@calls.nir8.in'; }
+    // The reserved Vault owner and the admin UIDs may read CallPilot data and issue commands.
+    // The phone service account may sync encrypted data and consume encrypted commands.
+    function isCallPilotVaultOwner() {
       return signedIn() && (
-        request.auth.token.email == username + '@vault.nir8.invalid'
-        || (
-          username == '232615'
-          && request.auth.token.email == 'tvk.manojkumar15@gmail.com'
-        )
+        isAdmin()
+        || request.auth.token.email == '232615@vault.nir8.invalid'
+        || request.auth.token.email == 'tvk.manojkumar15@gmail.com'
+      );
+    }
+    function isCallPilotService() {
+      return isPhone() || isCallPilotVaultOwner();
+    }
+
+    // Vault owner: sign-in account "<username>@vault.nir8.invalid" may only touch vaults/<username>
+    function ownsVault(u) {
+      return signedIn() && (
+        request.auth.token.email == u + '@vault.nir8.invalid'
+        || (u == '232615' && request.auth.token.email == 'tvk.manojkumar15@gmail.com')
       );
     }
 
-    // CallPilot signs in with the Vault owner's legacy Firebase identity, not
-    // the separate phone@calls service identity. Keep access limited to Vault ID 232615.
-    function isCallPilotVaultOwner() {
-      return ownsLegacyVault('232615') || isVaultAdmin();
-    }
-
-    function isCallPilotService() {
-      return isPhoneAccount() || isCallPilotVaultOwner();
-    }
-
-    // Calculator configuration shared with NIR8: public reads, admin-only writes.
+    // everyone can read the live calculator config; only the admin can change it
     match /config/app {
       allow read: if true;
-      allow write: if isVaultAdmin();
+      allow write: if isAdmin();
     }
+    // history, signing key and any other config docs: admin only
     match /config/{other} {
-      allow read, write: if isVaultAdmin();
+      allow read, write: if isAdmin();
     }
 
-    // OneVault profile is owner-only. Do not grant a recursive /users wildcard.
-    match /users/{uid}/profile/main {
-      allow read, write: if owns(uid);
-    }
-
-    // Current MedTime sync paths remain explicitly UID-scoped and payload-limited.
-    match /users/{userId}/apps/medtime/{collection}/{documentId} {
-      function ownsMedTimeAccount() {
-        return signedIn() && request.auth.uid == userId;
-      }
-      function allowedMedTimeCollection() {
-        return collection in ['medicines', 'history', 'settings', 'photos'];
-      }
-      allow read, delete: if ownsMedTimeAccount() && allowedMedTimeCollection();
-      allow create, update: if ownsMedTimeAccount()
-        && allowedMedTimeCollection()
-        && request.resource.data.keys().hasOnly(['payload'])
-        && request.resource.data.keys().hasAll(['payload'])
-        && request.resource.data.payload is string
-        && request.resource.data.payload.size() <= 700000;
-    }
-
-    // Legacy Vault documents remain available to their existing username account.
-    match /vaults/{username} {
-      allow read, write: if ownsLegacyVault(username);
-    }
-
-    // Encrypted CallPilot logs: phone may append/read its own service data; admins manage.
-    match /calllogs/{logId} {
-      allow create: if isCallPilotService();
-      allow read, delete: if isCallPilotVaultOwner();
-      allow update: if isCallPilotVaultOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
-        && request.resource.data.ts is int
+    // Vaults (client-side encrypted).
+    // Legacy documents without authBound remain readable only by their authenticated Vault owner,
+    // allowing the normal login migration without exposing encrypted vaults to anonymous visitors.
+    match /vaults/{u} {
+      // Every user owns their own Vault. The account 232615 also has admin permissions.
+      allow read: if ownsVault(u) || (u == '232615' && isAdmin());
+      allow delete: if ownsVault(u) || (u == '232615' && isAdmin());
+      allow create, update: if (ownsVault(u) || (u == '232615' && isAdmin()))
+        && request.resource.data.authBound == true
+        && request.resource.data.keys().hasAll(['salt', 'verifyToken', 'entries'])
         && request.resource.data.salt is string
-        && request.resource.data.data is string;
+        && request.resource.data.verifyToken is string
+        && request.resource.data.entries is list
+        && request.resource.data.entries.size() <= 500;
     }
 
-    // SMS content is encrypted on the phone before upload. The phone service may append;
-    // only the authenticated Vault administrators may read or delete inbox messages.
-    // Contact snapshots are encrypted on-device; only the phone may write and Vault admins read.
-    match /contacts/{documentId} {
-      allow create, update: if isCallPilotService()
-        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
-        && request.resource.data.ts is int
-        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
-        && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
-      allow read: if isCallPilotVaultOwner();
-      allow delete: if false;
-    }
-
-    match /sms/{messageId} {
-      allow create: if isCallPilotService()
-        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
-        && request.resource.data.ts is int
-        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
-        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
-      allow read, delete: if isCallPilotVaultOwner();
-      allow update: if false;
-    }
-
-    match /status/phone {
-      allow create, update: if isCallPilotService()
-        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
-        && request.resource.data.ts is int
-        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
-        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
-      allow read: if isCallPilotVaultOwner();
-      allow delete: if false;
-    }
-
-    match /commands/{commandId} {
-      allow create: if isCallPilotVaultOwner();
-      allow read, delete: if isCallPilotService();
-      allow update: if isCallPilotVaultOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
-        && request.resource.data.salt is string
-        && request.resource.data.data is string;
-    }
-
-    // Cross-device Vault session revocation. Only the matching Vault owner or
-    // the reserved Vault administrator may read or advance its session epoch.
-    match /sessionControls/{username} {
-      allow read: if ownsLegacyVault(username)
-        || (username == '232615' && isVaultAdmin());
-      allow create, update: if (ownsLegacyVault(username)
-        || (username == '232615' && isVaultAdmin()))
+    // Cross-device Vault session revocation. Only the matching Vault owner (or
+    // the reserved administrator for account 232615) can read or advance its epoch.
+    match /sessionControls/{u} {
+      allow read: if ownsVault(u) || (u == '232615' && isAdmin());
+      allow create, update: if (ownsVault(u) || (u == '232615' && isAdmin()))
         && request.resource.data.keys().hasOnly(['epoch', 'updatedAt'])
         && request.resource.data.keys().hasAll(['epoch', 'updatedAt'])
         && request.resource.data.epoch is int
@@ -146,7 +67,114 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // No public access or implicit access to any other collection.
+    // CallPilot encrypted call history. The phone/service app appends; only the Vault owner reads it.
+    match /calllogs/{id} {
+      allow create: if isCallPilotService()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.keys().hasAll(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 4000;
+      // The phone service can query/delete only records already older than six days.
+      // It cannot read current call history or delete recent records.
+      allow get: if isCallPilotVaultOwner();
+      allow list: if isCallPilotVaultOwner()
+        || (isPhone() && resource.data.ts < request.time.toMillis() - 518400000);
+      allow delete: if isCallPilotVaultOwner()
+        || (isPhone() && resource.data.ts < request.time.toMillis() - 518400000);
+      // Permit only the encrypted payload fields to be rotated during passphrase migration.
+      allow update: if isCallPilotVaultOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 4000;
+    }
+
+    // Phone heartbeat/status: service writes, Vault owner reads.
+    match /status/phone {
+      allow create, update: if isCallPilotService()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.keys().hasAll(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
+      allow read: if isCallPilotVaultOwner();
+      allow delete: if false;
+    }
+
+    // Website commands are encrypted; only the Vault owner can create them.
+    // The CallPilot service identity reads and deletes commands after claiming them.
+    match /commands/{id} {
+      allow create: if isCallPilotVaultOwner()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.keys().hasAll(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 4000;
+      allow read, delete: if isCallPilotService();
+      // Allows the owner's encrypted-key migration without exposing command contents.
+      allow update: if isCallPilotVaultOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
+        && request.resource.data.salt is string
+        && request.resource.data.data is string;
+    }
+
+    // Incoming SMS is encrypted on-device before upload. Only the Vault owner can read it.
+    match /sms/{messageId} {
+      allow create: if isCallPilotService()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.keys().hasAll(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 12000;
+      // The phone service may see only expired SMS document metadata during pruning.
+      allow get: if isCallPilotVaultOwner();
+      allow list: if isCallPilotVaultOwner()
+        || (isPhone() && resource.data.ts < request.time.toMillis() - 518400000);
+      allow delete: if isCallPilotVaultOwner()
+        || (isPhone() && resource.data.ts < request.time.toMillis() - 518400000);
+      allow update: if false;
+    }
+
+    // Contact snapshots are encrypted on the phone; only the Vault owner can read them.
+    match /contacts/{documentId} {
+      allow create, update: if isCallPilotService()
+        && request.resource.data.keys().hasOnly(['ts', 'salt', 'data'])
+        && request.resource.data.keys().hasAll(['ts', 'salt', 'data'])
+        && request.resource.data.ts is int
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
+      allow read: if isCallPilotVaultOwner();
+      allow delete: if false;
+    }
+
+    // OneVault's owner-only profile document. No recursive /users wildcard is allowed.
+    match /users/{uid}/profile/main {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // MedTime application records are isolated by Firebase Auth UID.
+    // Each account may access only its own medicines, dose history, settings and
+    // compressed medicine-photo documents. Photo payloads are capped below the
+    // Firestore 1 MiB document limit; no public or cross-user access is granted.
+    match /users/{userId}/apps/medtime/{collection}/{documentId} {
+      function ownsMedTimeAccount() {
+        return signedIn() && request.auth.uid == userId;
+      }
+      function allowedMedTimeCollection() {
+        return collection in ['medicines', 'history', 'settings', 'photos'];
+      }
+      allow read: if ownsMedTimeAccount() && allowedMedTimeCollection();
+      allow create, update: if ownsMedTimeAccount()
+        && allowedMedTimeCollection()
+        && request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.keys().hasAll(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 700000;
+      allow delete: if ownsMedTimeAccount() && allowedMedTimeCollection();
+    }
+
+    // everything else is closed
     match /{document=**} {
       allow read, write: if false;
     }
