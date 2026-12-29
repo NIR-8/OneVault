@@ -2008,6 +2008,7 @@ const NIR8Backend={
   // paints only the live part (status + log) so typed text in the controls is never lost on refresh
   function clPaint() {
     const box = $('clDyn'); if (!box) return; box.textContent = '';
+    const statusBox = $('clPhoneStatus'); if (statusBox) statusBox.textContent = '';
     const st = CL.st;
     const scheduleState = $('clScheduleState'), scheduleControl = $('clSchedule');
     const hasScheduleStatus = st && Number.isInteger(Number(st.sch));
@@ -2028,10 +2029,11 @@ const NIR8Backend={
       mapLink.style.display = validPosition ? 'inline-flex' : 'none';
       if (validPosition) mapLink.href = 'https://www.google.com/maps?q=' + encodeURIComponent(st.lat + ',' + st.lon);
     }
-    if (!st) box.append(h('div', { class: 'card muted small' }, 'No phone check-in yet. It appears a few minutes after you save the call log settings in the app.'));
+    if (!st) statusBox?.append(h('div', { class: 'card muted small' }, 'No phone check-in yet. Save the CallPilot connection settings and keep the remote-link notification enabled on your phone.'));
     else {
       const mins = Math.max(0, Math.round((Date.now() - st.t) / 60000)), stale = mins > 20, handling = st.busy > Date.now();
-      const bits = [h('b', { class: stale ? 'cl-bad' : 'cl-ok' }, stale ? 'Phone not checking in' : 'Phone online'), ' · ' + (mins < 1 ? 'just now' : mins + ' min ago')];
+      const age = mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') + ' hrs ago';
+      const bits = [h('b', { class: stale ? 'cl-bad' : 'cl-ok' }, stale ? 'Phone not checking in' : 'Phone online'), ' · Last check-in ' + age];
       if (st.bat >= 0) bits.push(' · Battery ' + st.bat + '%' + (st.chg ? ' (charging)' : ''));
       bits.push(st.live ? ' · Instant commands on' : ' · Commands every few minutes');
       if (st.pd) bits.push(' · Phone command check: ' + st.pd);
@@ -2043,11 +2045,11 @@ const NIR8Backend={
       if (!st.on) warn.push('Pickup is switched OFF in the app.');
       if (!st.scr) warn.push('Pickup is not the call screening app, so it cannot handle calls.');
       if (st.q > 0) warn.push(st.q + ' log entries waiting to upload.');
-      box.append(h('div', { class: 'card small' }, bits, ...warn.map((w) => h('div', { class: 'cl-bad' }, w))));
+      statusBox?.append(h('div', { class: 'card small' }, bits, ...warn.map((w) => h('div', { class: 'cl-bad' }, w))));
     }
     if (CL.sent.length) {
       const lc = st ? st.lc : undefined;
-      box.append(h('div', { class: 'card small' }, h('b', {}, 'Commands you sent'),
+      statusBox?.append(h('div', { class: 'card small' }, h('b', {}, 'Commands you sent'),
         ...CL.sent.map((s) => {
           let tag = 'waiting for the phone';
           if (lc === undefined && st) tag = 'sent (install the new Pickup app to see confirmations)';
@@ -2155,6 +2157,7 @@ const NIR8Backend={
         h('button', { class: 'btn tiny', type: 'button', onclick: () => clRefresh(false) }, 'Refresh'),
         h('button', { class: 'btn tiny', type: 'button', onclick: () => clExport() }, 'Export CSV'),
         h('button', { class: 'btn tiny', type: 'button', onclick: () => { clLock(); renderTab(); } }, 'Lock')),
+      h('div', { id: 'clPhoneStatus', style: 'margin-bottom:12px' }),
       h('div', { class: 'card' },
         h('b', {}, 'Handle calls'), h('div', { class: 'muted small' }, 'The time counts from the moment you press the button, even if the phone picks it up a few minutes later.'),
         h('div', { class: 'row gap wrap mt' },
