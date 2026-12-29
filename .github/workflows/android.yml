@@ -85,7 +85,7 @@ jobs:
           name: OneVault-apk
           path: dist
       - name: Publish OneVault stable APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: onevault-${{ github.run_number }}
           name: OneVault Android APK ${{ github.run_number }}
