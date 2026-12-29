@@ -66,7 +66,7 @@ jobs:
           ORG_GRADLE_PROJECT_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           ORG_GRADLE_PROJECT_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           ORG_GRADLE_PROJECT_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OneVault-apk
           path: app/build/outputs/apk/${{ steps.signing.outputs.mode }}/app-${{ steps.signing.outputs.mode }}.apk
