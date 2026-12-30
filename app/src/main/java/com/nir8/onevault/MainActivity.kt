@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
-import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -30,6 +29,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+    private val files = VaultFiles(this)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onResume() {
@@ -127,6 +127,8 @@ class MainActivity : AppCompatActivity() {
         // The page holding VaultNative (fingerprint unlock) must never be replaced by a website.
         // Every other address opens in the phone's browser, which has no access to the Vault.
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) = files.hookDownloads(view)
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 if (url.scheme == "https" && url.host == "vault.nir8.invalid") return false
@@ -136,7 +138,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         }
-        webView.webChromeClient = WebChromeClient()
+        files.attach(webView)
         webView.addJavascriptInterface(VaultBridge(), "VaultNative")
         webView.clipToPadding = true
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
