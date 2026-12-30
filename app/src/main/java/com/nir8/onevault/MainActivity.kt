@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -123,7 +124,18 @@ class MainActivity : AppCompatActivity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webView.webViewClient = WebViewClient()
+        // The page holding VaultNative (fingerprint unlock) must never be replaced by a website.
+        // Every other address opens in the phone's browser, which has no access to the Vault.
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.scheme == "https" && url.host == "vault.nir8.invalid") return false
+                if (request.isForMainFrame && (url.scheme == "https" || url.scheme == "http")) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (_: Exception) { }
+                }
+                return true
+            }
+        }
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(VaultBridge(), "VaultNative")
         webView.clipToPadding = true
