@@ -115,8 +115,8 @@ service cloud.firestore {
       // Allows the owner's encrypted-key migration without exposing command contents.
       allow update: if isCallPilotVaultOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['salt', 'data'])
-        && request.resource.data.salt is string
-        && request.resource.data.data is string;
+        && request.resource.data.salt is string && request.resource.data.salt.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 4000;
     }
 
     // Incoming SMS is encrypted on-device before upload. Only the Vault owner can read it.
